@@ -29,7 +29,7 @@ function strip(name,colour){
   return null;
 }
 const ready=async(name,colour)=>{strip(name,colour);await cache.get(name+'|'+(colour||''))?.p};
-const NO_FACE=/slide|peek|huddle|focus|fallAsleep|sleep|hatch|growUp|chase/,LYING=/_(slide|sleep)$/;
+const NO_FACE=/huddle|focus|study|fallAsleep|sleep|hatch|growUp|slideStart/,LYING=/_(slide|sleep)$/;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Tuck the head tuft under hats that cover it. White steam puffs are left alone.
 function tuck(g,h,R,dir){const t=h[2]*.7*Math.PI/180,ux=Math.sin(t),uy=-Math.cos(t),x0=Math.max(0,h[0]-R*1.3|0),y0=Math.max(-PAD,h[1]-R*2|0),w=Math.min(CW-x0,R*3.2|0),H=Math.max(1,h[1]-y0-R*.3|0);
@@ -54,23 +54,33 @@ function drawPenguin(g,name,f,dir,colour,outfit,look){
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH+PAD);g.setTransform(dir<0?-1:1,0,0,1,dir<0?CW:0,PAD);g.imageSmoothingQuality='high';
   const h=META.anims[name]?.head[f],st=name.startsWith('chick')?'chick':'adult',R=st=='chick'?55:81,o=outfit||{},egg=name=='hatch'||name=='growUp',lying=LYING.test(name)||/slideStart|fallAsleep/.test(name)&&f>3||/wake$/.test(name)&&f<4;
   const t=h?(h[3]-h[0])/R:0,front=t<.26,side=t>.66,tilt=h?clampN(h[2]*.5,-13,22):0;
-  const put=(id,{img=id,ox=h[0],oy=h[1],dx=0,dy=0,k=1,sx=1,a=tilt,crop=1}={})=>{const q=FIT[id],i=IMG[img],w=R*q[0]*k*sx,H=R*q[1]*k;g.save();g.translate(ox,oy);g.rotate((a+(front?q[4]:0))*Math.PI/180);
-    g.drawImage(i,0,0,i.width*crop,i.height,R*(q[2]+dx)-w/2,R*(q[3]+dy)-H/2,w*crop,H);g.restore()};
-  const on=h&&!egg;
-  const lift=st=='chick'?/drink/.test(name)?-.5:-.12:0;
-  if(on&&!lying){if(o.back&&o.back!='sling')put(o.back,{a:tilt*.4,dy:lift})}
+  // How far round the head is turned: 0 up to three quarters, 1 fully side-on. Hats were drawn for the first, so they slide back on the second.
+  const turn=clampN((t-.56)/.26,0,1),bd=META.anims[name]?.body?.[f]||(h?[h[0]-R*.8,h[0]+R*.8,h[1]+R,BASE]:null),chin=h?h[4]+R*.4:0;
+  const put=(id,{img=id,ox=h[0],oy=h[1],dx=0,dy=0,k=1,sx=1,a=tilt,crop=1,at}={})=>{const q=FIT[id],i=IMG[img],w=R*q[0]*k*sx,H=R*q[1]*k;g.save();g.translate(ox,oy);g.rotate((a+(front?q[4]:0))*Math.PI/180);
+    g.drawImage(i,0,0,i.width*crop,i.height,R*(at?at[0]:q[2]+dx)-w/2,R*(at?at[1]:q[3]+dy)-H/2,w*crop,H);g.restore()};
+  // Bags hang on the measured back of the body, never under the ground. Straps stay below the chin.
+  const lift=st=='chick'?/drink/.test(name)?-.5:-.12:0,back=h?clampN((bd[0]-(h[0]-R*(st=='chick'?1.14:1.1)))/R,-.3,.55):0;
+  const bag=(id,o={})=>{const q=FIT[id],H=R*q[1];put(id,{ox:h[0]+R*(q[2]+back),oy:Math.min(h[1]+R*(q[3]+lift),bd[3]-H/2+R*.03),a:tilt*.25,at:[0,0],...o})};
+  const on=h&&!egg,wide=bd?bd[1]-bd[0]:0;
+  if(on&&!lying&&o.back&&o.back!='sling')bag(o.back);
   const hp=on&&o.head=='headphones'&&!name.endsWith('_listen')&&phones(g,h,R,t,st,name,lying);if(hp)hp(false);
   g.drawImage(s,f*CW,0,CW,CH,0,0,CW,CH);
   if(name.endsWith('_idle')){const e=IMG['eye_'+st],m=st=='chick'?3:4.5;
     for(const[x,y]of META.anims.__eyes[st][f]||[])g.drawImage(e,x-e.width/2+(look?.x||0)*m,y-e.height/2+(look?.y||0)*m*.8)}
   if(!on)return true;
-  if(!lying){const b={rucksack:'strapRucksack',satchel:'strapSatchel',sling:'sling'}[o.back];if(b)put(b,{a:tilt*.4,dy:lift})}
-  if(NECK.includes(o.neck)&&!lying)put(o.neck,o.neck=='bowtie'?{dx:front?-.2:side?.3:0,a:tilt*.3}:{dx:side?.1:0,a:tilt*.3});
-  if(o.glasses&&!NO_FACE.test(name)&&!side)put(o.glasses,{img:front?o.glasses+'_front':o.glasses,ox:h[3],oy:h[4],dx:front?.16:0,k:front?1.08:1,a:tilt*.5});
+  if(!lying){
+    if(o.back=='rucksack')bag('strapRucksack');
+    else if(o.back=='satchel')put('strapSatchel',{ox:bd[0]+wide*.48,oy:Math.min(Math.max(chin+R*.12,h[1]+R*(FIT.strapSatchel[3]+lift)),bd[3]-R*.3),a:tilt*.2,k:clampN(wide/R/1.62,.6,1),at:[0,0]});
+    else if(o.back=='sling')bag('sling',{ox:(bd[0]+bd[1])/2,oy:Math.min(Math.max(chin+R*.2,h[1]+R*(FIT.sling[3]+lift)),bd[3]-R*.45),k:clampN(wide/R/1.85,.62,1)})}
+  if(NECK.includes(o.neck)&&!lying){if(o.neck=='bowtie')put('bowtie',{ox:front?h[0]:Math.min(h[0]+R*.2,bd[1]-R*.44)-R*.1*turn,oy:Math.max(chin+R*.07,h[1]+R*.6),a:tilt*.2,at:[0,0],k:1-.2*turn});
+    else put(o.neck,{dx:-.16*turn,dy:Math.max(0,(chin+R*.1-h[1])/R-.77)*.6,k:1-.08*turn,a:tilt*.3})}
+  if(o.glasses&&!NO_FACE.test(name)){
+    if(side)put(o.glasses,{ox:h[3]-R*(st=='chick'?.3:.36),oy:h[4]-R*.24,at:[.3,0],crop:.6,k:.95,a:tilt*.3});      // side-on: the near lens and the arm
+    else put(o.glasses,{img:front?o.glasses+'_front':o.glasses,ox:h[3],oy:h[4],dx:front?.16:0,k:front?1.08:1,a:/thinking/.test(name)?-[2,11,15,17,15,12,6,8][f]:tilt*.5})}
   if(hp)hp(true);
   if(HEADWEAR.includes(o.head)&&!name.endsWith('_listen')){          // that pose already wears headphones
     if(/beanie|bobble|cap|bucket|sailor/.test(o.head))tuck(g,h,R,dir);
-    put(o.head,{dx:front&&/party|crown/.test(o.head)?-.2:0})}
+    put(o.head,{dx:(front&&/party|crown/.test(o.head)?-.2:0)-turn*(/party|crown/.test(o.head)?.42:o.head=='flower'?.1:.3),dy:turn*.05,a:tilt-turn*5})}
   return true;
 }
 // ---- penguin codes: a friend's penguin packed into text ----

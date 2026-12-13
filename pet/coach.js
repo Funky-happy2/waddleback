@@ -47,7 +47,7 @@ const riding=()=>S.floe&&T.focus=='focus'&&!T.flow&&!S.quiet&&!full&&P.stage!='e
 const rideX=()=>{const a=Math.max(70,W.w*.06),b=W.w*.92;return a+(b-a)*clamp(spent()/(T.mins*6e4),0,1)};
 function*board(){if(!riding()){aboard=false;return}const x=rideX();if(Math.abs(P.x-x)<6&&P.on==null){aboard=true;P.dir=1;return}if(P.on!=null){P.vy=-240;yield*drop(0);prio=0}label='hopping on the floe';yield*walk(P,x,Math.abs(P.x-x)>300?420:140,Math.abs(P.x-x)>300?'chase':'waddle');P.x=rideX();P.dir=1;aboard=true;yield}
 function rideFrame(){const on=riding();if(!on){aboard=false;if(!floeEl.hidden){floeEl.hidden=flagEl.hidden=true}return}const x=rideX(),w=(mate?250:118)*S.size*(P.stage=='adult'?1.35:1),h=20*S.size,mid=mate?x-mateGap()/2:x;
-  if(aboard){if(/egg warm|listening/.test(label)&&P.on==null&&!drag?.on){P.x=x;P.dir=1}else if(Math.abs(P.x-x)>30)aboard=false}
+  if(aboard){if(/egg warm|listening|typing along/.test(label)&&P.on==null&&!drag?.on){P.x=x;P.dir=1}else if(Math.abs(P.x-x)>30)aboard=false}
   floeEl.hidden=false;floeEl.style.width=w+'px';floeEl.style.height=h+'px';floeEl.style.transform=`translate(${mid-w/2}px,${ground()-h*.62}px)`;
   const fw=38*S.size,fx0=W.w*.92+(P.stage=='adult'?66:46)*S.size;flagEl.hidden=false;flagEl.style.width=fw+'px';flagEl.style.transform=`translate(${Math.min(W.w-fw-4,fx0)}px,${ground()-63*S.size}px)`}
 // ---- 5. meetings that cannot be missed: polite first, then impossible to ignore ----
@@ -115,7 +115,7 @@ function coachTick(cl){if(P.stage=='egg')return;planTick();loud(cl);dayTick();ai
   if(S.slipped?.length&&!hushed()&&!bub&&!T.focus&&prio<2&&!pending.length&&I.idle<30&&S.helloDay==dayKey()&&!isClosed(S)){const id=S.slipped.shift();save();queue('plan',()=>planNews(id))}}
 const coachFrame=dt=>{rideFrame();mateFrame(dt);callFrame(dt)};
 // ---- things dropped on the penguin ----
-N.caught=(o=>function(n,text,files){const t=clean(String(text||'').replace(/\s+/g,' '),2000);if(!n||P.stage=='egg')return o.call(N,n);
+N.caught=(o=>function(n,text,files){const t=clean(String(text||'').replace(/\s+/g,' '),2000);if(!n||n<0||P.stage=='egg')return o.call(N,n);
   if(files?.length&&T.focus=='focus'&&findTodo(T.work)){fd=false;bump('bag',n);const w=findTodo(T.work);return run((function*(){label='packing the bag';let a=false;say('Got it! Shall I keep it with this task?',{secs:30,buttons:[['Yes, keep it',()=>{a=true;w.files=[...new Set([...(w.files||[]),...files])].slice(-5);keepMark();save();heart()}],['Just the bag',()=>a=true]]});yield*play(P,'receivePebble');P.set('idle');while(bub&&!a){P.step(dt);yield}})(),2)}
   if(!t||/^https?:\S+$/.test(t))return o.call(N,n);fd=false;bump('bag',n);did('bag');const long=looksPasted(t);
   run((function*(){label='reading what you gave me';let a=false;say(long?'Let me read that. Want to see what you agreed to?':`“${t.slice(0,90)}${t.length>90?'…':''}”\nIs this something you’re putting off?`,{secs:60,buttons:[...(long?[['Find my promises',()=>{a=true;post({t:'hand',s:t});panel('promises')}]]:[['Help me start it',()=>{a=true;setTimeout(()=>getGoing('',t))}]]),['Add to-do',()=>{a=true;N.cmd({c:'todo',s:t})}],['Just the bag',()=>a=true]]});chirp([740,990]);yield*play(P,'receivePebble');P.set('idle');while(bub&&!a){P.step(dt);yield}})(),2);hover()})(N.caught);

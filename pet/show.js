@@ -22,6 +22,17 @@ function plow(x,dir,got){const p=gp(),c=Math.round((x-p.x)/U/CELL),reach=n=>{for
     const n=Math.max(8,Math.min(95,Math.sqrt(got)*2.2|0)),hi=Math.min(38,got*1.45/n);for(let j=0;j<n;j++){const i=c+dir*(j+2);if(i>=0&&i<p.h.length)p.h[i]=hi*Math.pow(Math.sin((j+.5)/n*3.1416),.8)*(.94+.06*Math.sin(i*.9))}
     if(Math.random()<.3&&!calmer.matches)flakes.push({x:x+dir*rnd(10,40),y:p.y-hi*U*.8,vx:dir*rnd(20,120),vy:-rnd(60,190),s:2,free:.6,back:true});return got}
 function cover(high){const p=gp();dirty=true;for(let i=0;i<p.h.length;i++)if(p.ok[i]!==false)p.h[i]=Math.max(p.h[i],high*(.75+.25*Math.sin(i*.35)))}
+// Something huge comes up: the snow flies out to both sides and leaves a hole.
+function blast(x,half,v,n=520){make();const p=gp();dirty=true;cells(p,x,half*1.5,(i,d)=>{d*=1.5;const a=Math.abs(d);p.h[i]=a>1?p.h[i]+(1.5-a)*18:p.h[i]*(.04+.3*a*a)});
+  if(!calmer.matches)for(let i=0;i<n&&flakes.length<1700;i++){const d=rnd(-1,1),a=Math.abs(d);flakes.push({x:x+d*half,y:W.ground-rnd(2,16),vx:(d*1.5+rnd(-.35,.35))*v,vy:-(1.35-a*.7)*v*rnd(.35,1.25),s:Math.random()<.35?4:Math.random()<.6?3:2,free:rnd(.8,1.6),back:true})}}
+// The beam: snow lets go of the ground, spins and goes up.
+function suck(x,y,half,dt){make();const p=gp();dirty=true;let got=0;cells(p,x,half,(i,d)=>{const k=Math.min(p.h[i],dt*9*(1.1-Math.abs(d)));p.h[i]-=k;got+=k});
+  if(!calmer.matches)for(let i=0,n=Math.min(9,got*.7+dt*45);i<Math.floor(n)+(Math.random()<n%1?1:0)&&flakes.length<1500;i++)flakes.push({x:x+rnd(-half,half),y:W.ground-rnd(0,8),vx:0,vy:rnd(-60,-10),s:Math.random()<.4?3:2,o:Math.random()*6.3,free:0,up:[x,y]});return got}
+// Party pieces: a ring of light, paper confetti, and slow coloured beams. Never flashing.
+const PAPER=['#ff9f43','#ffd35c','#7fc1de','#8fd6a8','#e58fb1','#b79be0','#fff'];let rings=[],beam=0,beamTo=0;
+function confetti(x,y,n=70,v=420){make();if(!calmer.matches)for(let i=0;i<n&&flakes.length<1700;i++){const a=-rnd(.15,.85)*3.1416,s=rnd(.35,1.1)*v;flakes.push({x:x+rnd(-12,12),y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*1.3,s:rnd(2,4)|0,w:1,o:Math.random()*6.3,free:rnd(.5,.9),c:pick(PAPER),paper:true})}}
+function drawParty(dt){beam+=(beamTo-beam)*(1-Math.exp(-dt*2));if(beam>.01&&!calmer.matches){const w=sky.width,h=sky.height;sg.globalCompositeOperation='source-over';for(let i=0;i<5;i++){const x=w*(i+.5)/5,a=Math.sin(clock*.9+i*1.9)*.55,c=PAPER[i],X=x+Math.tan(a)*h,q=sg.createLinearGradient(0,0,0,h);q.addColorStop(0,c+'b0');q.addColorStop(1,c+'08');sg.globalAlpha=beam*.6;sg.fillStyle=q;sg.beginPath();sg.moveTo(x-1,0);sg.lineTo(x+1,0);sg.lineTo(X+w*.07,h);sg.lineTo(X-w*.07,h);sg.fill()}sg.globalAlpha=1}
+  rings=rings.filter(r=>{r.t+=dt;const k=r.t/r.T;if(k>=1)return false;const R=r.r*(1-(1-k)**3)/U,n=Math.max(12,R*1.6|0),s=k<.5?3:k<.8?2:1;for(let i=0;i<n;i++){const a=i/n*6.2832;g.fillStyle='#1b2233';g.globalAlpha=(1-k)*.35;g.fillRect((r.x/U+Math.cos(a)*R|0),(r.y/U+Math.sin(a)*R*.6|0)+1,s,s);g.fillStyle=r.c;g.globalAlpha=1-k;g.fillRect(r.x/U+Math.cos(a)*R|0,r.y/U+Math.sin(a)*R*.6|0,s,s)}g.globalAlpha=1;return true})}
 const tall=id=>id=='ground'?13:9;
 function settle(f,y0){const X=f.x;for(const[id,p]of piles){const i=Math.floor((X-p.x)/U/CELL);if(i<0||i>=p.h.length||!p.ok[i])continue;const top=p.y-p.h[i]*U;if(y0<=top+3&&f.y>=top){let j=i;for(const k of[i-1,i+1])if(k>=0&&k<p.h.length&&p.ok[k]&&p.h[k]<p.h[j]-.6)j=k;
     const edge=Math.min(1,Math.min(j,p.h.length-1-j)/9);if(p.h[j]<tall(id)*(id=='ground'?1:edge)*(.75+.25*Math.sin(j*.35)))p.h[j]+=f.s*.95;return true}}return false}
@@ -33,7 +44,7 @@ function march(dt){for(const p of[...colony]){if((p.wait-=dt)>0)continue;p.cv.hi
     if(p.y>=floor){if(p.vy>420&&!p.egg){chirp([rnd(500,760)],.03);dig(p.x,floor,26,p.vx*.3);p.y=floor;p.vy*=-.28}else{p.y=floor;p.vy=0}p.air=false;p.set('slide');if(Math.random()<dt*26)dig(p.x+p.dir*p.half,floor-2,10,p.vx*.35)}
     else if(p.vy>60||p.air)p.set(p.air||floor-p.y>40?'fall':'slide');
     p.step(dt);p.draw();if(p.x<-140||p.x>W.w+140){p.cv.remove();colony.splice(colony.indexOf(p),1)}}}
-function frame(dt){const want=night>.01||nightTo||glow>.01||glowTo||burst>.01||rate||flakes.length||colony.length||dirty;if(!want){if(sky&&!sky.hidden){sky.hidden=snow.hidden=true;piles.clear()}return}
+function frame(dt){const want=night>.01||nightTo||glow>.01||glowTo||burst>.01||rate||flakes.length||colony.length||dirty||rings.length||beam>.01||beamTo;if(!want){if(sky&&!sky.hidden){sky.hidden=snow.hidden=true;piles.clear()}return}
   make();sky.hidden=snow.hidden=false;size();surfaces();clock+=dt;const e=k=>1-Math.exp(-dt*k);night+=(nightTo-night)*e(1.5);glow+=(glowTo-glow)*e(1.1);burst*=Math.exp(-dt*1.6);
   // sky
   const w=sky.width,h=sky.height;sg.globalCompositeOperation='source-over';sg.clearRect(0,0,w,h);if(night>.01){const q=sg.createLinearGradient(0,0,0,h);q.addColorStop(0,`rgba(7,10,38,${.86*night})`);q.addColorStop(1,`rgba(16,28,66,${.5*night})`);sg.fillStyle=q;sg.fillRect(0,0,w,h);
@@ -44,14 +55,14 @@ function frame(dt){const want=night>.01||nightTo||glow>.01||glowTo||burst>.01||r
   const N=rate*dt*W.w/1440;for(let i=0;i<Math.floor(N)+(Math.random()<N%1?1:0)&&flakes.length<900;i++)flakes.push({x:rnd(-60,W.w+60),y:W.top-4,vx:0,vy:rnd(70,170),s:Math.random()<.25?3:Math.random()<.6?2:1,o:Math.random()*6.3,free:0});
   const mv=Math.hypot(M.x-lastM[0],M.y-lastM[1]);if(mv>3&&mv<400)dig(M.x,M.y,13,(M.x-lastM[0])*5);lastM=[M.x,M.y];
   g.clearRect(0,0,snow.width,snow.height);march(dt);
-  flakes=flakes.filter(f=>{const y0=f.y;if(f.free>0){f.free-=dt;f.vy+=700*dt}else{f.vx+=(Math.sin(clock*1.3+(f.o||0))*26-f.vx)*dt*2;if(f.vy>180)f.vy*=.98;const dx=f.x-M.x,dy=f.y-M.y,d=dx*dx+dy*dy;if(d<4900){f.vx+=dx*dt*14;f.vy+=dy*dt*6}}
-    f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.y>W.h||f.free>0&&f.vy>0&&!f.back&&f.y>W.ground+2||((!(f.free>0)||f.back&&f.vy>0)&&settle(f,y0)))return false;g.fillStyle=f.c||(f.s>1?'#fff':'#dcefff');g.fillRect(f.x/U|0,f.y/U|0,f.s,f.s);return true});
-  dirty=false;for(const[id,p]of piles){const n=p.h.length;for(let i=0;i<n;i++){let v=p.h[i];if(v<.05)continue;if(i&&i<n-1&&p.ok[i-1]&&p.ok[i+1])v=p.h[i]+=((p.h[i-1]+p.h[i+1])/2-v)*Math.min(1,dt*.5);if(!rate)v=p.h[i]=Math.max(0,v-dt*.55);dirty=true;const H=Math.round(v),X=Math.round(p.x/U)+i*CELL,Y=Math.round(p.y/U);if(H){g.fillStyle='#bcdcf0';g.fillRect(X,Y-H,CELL,H+(id=='ground'?0:1));g.fillStyle='#fff';g.fillRect(X,Y-H,CELL,Math.max(1,H-1))}}}}
-return{frame,parade,cover,heap,crash,plow,dig,puff(x,y,n=20,v=220){make();for(let i=0;i<n&&flakes.length<900&&!calmer.matches;i++){const a=-Math.random()*3.1416,s=rnd(.3,1)*v;flakes.push({x:x+rnd(-10,10),y:y+rnd(-8,8),vx:Math.cos(a)*s*1.2,vy:Math.sin(a)*s,s:rnd(1,4)|0,free:rnd(.5,1)})}},shift(d){for(const[k,p]of piles)if(k!='ground')p.y+=d},                                       // the website scrolls; on the desktop nothing calls this
-get loose(){return flakes.some(f=>f.free>0)},get big(){return colony.length>0||night>.02||glow>.02||burst>.02||rate>40},get colony(){return colony},get snowing(){return rate>0},get landed(){let n=0;for(const p of piles.values())for(const v of p.h)n+=v;return n},calmer,
-  sky(n,a=n){make();nightTo=n;glowTo=a},snow(r){rate=r},
+  flakes=flakes.filter(f=>{const y0=f.y;if(f.up){f.vy=Math.max(-620,f.vy-520*dt);f.vx=(f.up[0]-f.x)*3.2+Math.cos(clock*11+f.o)*130*Math.min(1,(f.y-f.up[1])/120);if(f.y<=f.up[1]+14)return false}else if(f.free>0){f.free-=dt;f.vy+=700*dt}else{f.vx+=(Math.sin(clock*1.3+(f.o||0))*26-f.vx)*dt*2;if(f.vy>180)f.vy*=.98;const dx=f.x-M.x,dy=f.y-M.y,d=dx*dx+dy*dy;if(d<4900){f.vx+=dx*dt*14;f.vy+=dy*dt*6}}
+    f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.y>W.h||f.free>0&&f.vy>0&&!f.back&&f.y>W.ground+2||(!f.up&&(!(f.free>0)||f.back&&f.vy>0)&&(f.paper?f.y>W.ground-2:settle(f,y0))))return false;if(f.paper&&Math.sin(clock*9+f.o)<-.2){g.fillStyle=f.c;g.fillRect(f.x/U|0,f.y/U|0,f.s,1);return true}const X=f.x/U|0,Y=f.y/U|0;if(!f.c){g.fillStyle=f.s>1?'#8fbcd6':'#a9cfe4';g.fillRect(X,Y,f.s+(f.s>1?1:0),f.s+(f.s>1?1:0))}if(f.c||f.s>1){g.fillStyle=f.c||'#fff';g.fillRect(X,Y,f.s,f.s)}return true});
+  drawParty(dt);dirty=false;for(const[id,p]of piles){const n=p.h.length;for(let i=0;i<n;i++){let v=p.h[i];if(v<.05)continue;if(i&&i<n-1&&p.ok[i-1]&&p.ok[i+1])v=p.h[i]+=((p.h[i-1]+p.h[i+1])/2-v)*Math.min(1,dt*.5);if(!rate)v=p.h[i]=Math.max(0,v-dt*.55);dirty=true;const H=Math.round(v),X=Math.round(p.x/U)+i*CELL,Y=Math.round(p.y/U);if(H){if(H>1){g.fillStyle='#8fbcd6';g.fillRect(X,Y-H-1,CELL,1)}g.fillStyle='#bcdcf0';g.fillRect(X,Y-H,CELL,H+(id=='ground'?0:1));g.fillStyle='#fff';g.fillRect(X,Y-H,CELL,Math.max(1,H-1))}}}}
+return{frame,blast,suck,confetti,ring(x,y,r=220,c='#ffd35c',T=.8){make();if(!calmer.matches&&rings.length<12)rings.push({x,y,r,c,T,t:0})},beams(n){make();beamTo=n},trail(x,y,c='#fff',v=0){make();if(!calmer.matches&&flakes.length<1300)flakes.push({x:x+rnd(-6,6),y:y-rnd(0,26),vx:v+rnd(-30,30),vy:rnd(-120,-20),s:rnd(1,4)|0,free:rnd(.25,.55),c})},parade,cover,heap,crash,plow,dig,puff(x,y,n=20,v=220){make();for(let i=0;i<n&&flakes.length<900&&!calmer.matches;i++){const a=-Math.random()*3.1416,s=rnd(.3,1)*v;flakes.push({x:x+rnd(-10,10),y:y+rnd(-8,8),vx:Math.cos(a)*s*1.2,vy:Math.sin(a)*s,s:rnd(1,4)|0,free:rnd(.5,1)})}},shift(d){for(const[k,p]of piles)if(k!='ground')p.y+=d},                                       // the website scrolls; on the desktop nothing calls this
+get loose(){return flakes.some(f=>f.free>0||f.up)||rings.length>0||beam>.02},get big(){return colony.length>0||night>.02||glow>.02||burst>.02||rate>40},get colony(){return colony},get snowing(){return rate>0},get landed(){let n=0;for(const p of piles.values())for(const v of p.h)n+=v;return n},calmer,
+  sky(n,a=n){make();nightTo=n;glowTo=a},snow(r){rate=r},gust(n=110){make();if(!calmer.matches)for(let i=0;i<n;i++)flakes.push({x:rnd(0,W.w),y:rnd(W.top,W.h*.55),vx:rnd(-60,60),vy:rnd(70,170),s:Math.random()<.35?3:2,o:Math.random()*6.3,free:0})},
   burst(x,y){make();burst=1;bx=x;by=y;for(let i=0;i<70&&!calmer.matches;i++){const a=Math.random()*6.3,v=rnd(120,520);flakes.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,s:rnd(1,4)|0,free:rnd(.4,1),c:pick(['#fff','#ffe1a6','#ff9f43','#bfe6f5','#ffc9d6'])})}},
-  stop(){nightTo=glowTo=rate=0}};
+  stop(){nightTo=glowTo=rate=beamTo=0}};
 })();
 window.Show=Show;
 // ---- the moments that use it ----
@@ -64,8 +75,9 @@ function*arrival(){                                              // the very fir
     yield*still(1.5);for(;P.big>1.35;){P.big-=dt*.4;yield}say('They left someone behind!\nType or click to help it hatch.',{secs:40});yield*still(2);Show.sky(.45,.8);Show.snow(60)}
   finally{P.cv.style.visibility='';setTimeout(()=>{if(P.stage=='egg'&&label!='hatching'){Show.sky(0);Show.snow(0)}},45e3)}}
 function*grand(why){                                             // any time after that, and for the big wins
+  if(S.shown&&typeof onDuty=='function'&&onDuty()){label='celebrating';hush();if(why)say(why,{secs:8});Show.ring(P.x,P.y-P.tall*.5,220*S.size);Show.confetti(P.x,P.y-P.tall*.6,60);chirp([660,880,1100,1320]);for(let i=0;i<4;i++)heart();yield*play(P,'done',3);return}      // work hours: a small cheer, not the whole sky
   label='putting on a show';S.shown=true;save();hush();if(P.on!=null){P.vy=-240;yield*drop(0);prio=5}
   try{Show.sky(1);chirp([262,392,523,784],.05);P.set('idle');yield*still(1.4);Show.snow(150);P.set('thinking');yield*still(2.2);Show.parade(9,P.x>W.w/2?1:-1);yield*play(P,'greet',2);yield*play(P,'done',3);
     while(Show.colony.length){P.step(dt);yield}if(why)say(why,{secs:8});chirp([660,880,1100,1320]);for(let i=0;i<5;i++)heart();yield*play(P,'done',2);P.set('idle');yield*still(2)}
-  finally{Show.sky(0);Show.snow(S.snow?14:0)}}
+  finally{Show.sky(0);Show.snow(S.snow?SNOWFALL:0)}}
 const party=why=>S.party&&!hushed()&&prio<5&&run(grand(why),5);   // call this from outside an action; inside one, yield* grand()

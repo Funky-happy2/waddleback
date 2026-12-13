@@ -1,7 +1,7 @@
 const $=i=>document.getElementById(i),post=o=>window.webkit?.messageHandlers.n.postMessage(o);
-const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DAY=864e5;
+const SNOWFALL=32,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DAY=864e5;
 const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:'',back:''},named:false,size:1,stage:'egg',grow:'auto',hatch:0,hatchedAt:0,
-  pebbles:0,hearts:0,nestX:.84,found:0,foundDay:'',gifts:[],friends:[],focusMin:25,breakMin:5,sessions:0,stretchMin:60,waterMin:90,reminders:[],note:'',
+  pebbles:0,hearts:0,nestX:.84,found:0,foundDay:'',gifts:[],friends:[],focusMin:25,breakMin:5,sessions:0,stretchMin:45,waterMin:90,reminders:[],note:'',
   sound:true,soft:'touch',softVol:.6,quiet:false,quietCalls:true,lively:1,ai:true,display:null,
   cal:false,meetMin:5,mail:'',who:'',aiDay:false,
   todos:[],bottles:[],cards:[],tripAt:0,blocks:0,iglooX:.68,home:true,hotkey:true,toured:false,
@@ -10,11 +10,11 @@ const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:''
   rounds:4,longMin:15,autoNext:true,music:{kind:'lofi',vol:.6,rain:0,waves:0,fire:0,wind:0,auto:false},
   flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,party:true,
   xp:0,presents:0,own:null,spent:0,unlockAll:false,goals:{day:'',paid:[]},badges:{},decor:{},tot:{},post:false,
-  mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{}};
-const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
+  mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{},typing:true,workFirst:true,checkMin:45,doing:null,playUntil:0,half:'',hopOff:'',dueTold:{},moved:false};
+const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();if(!S.moved){S.moved=true;if(S.stretchMin==60)S.stretchMin=45}S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>post({t:'save',s:S}),150)};
 const W={w:1440,h:900,top:25,ground:900},M={x:-99,y:-99,v:0},I={idle:0};let wins=[],full=false,mic=false;
-const FPS={study:2.5,listen:6,dance:9,idle:4,blink:13,waddle:11,slide:11,fallAsleep:4,sleep:2.6,wake:6,slideStart:15,fall:12,land:10,pickedUp:8,peek:5,chase:14,petted:8,stretch:2.6,drink:3.2,focus:2.5,reminder:9,thinking:4,done:9,error:6,findPebble:5.5,givePebble:5,receivePebble:5.5,buildNest:4.5,greet:7,huddle:4,hatch:5,growUp:5};
+const FPS={typing:0,study:2.5,listen:6,dance:9,idle:4,blink:13,waddle:11,slide:11,fallAsleep:4,sleep:2.6,wake:6,slideStart:15,fall:12,land:10,pickedUp:8,peek:5,chase:14,petted:8,stretch:2.6,drink:3.2,focus:2.5,reminder:9,thinking:4,done:9,error:6,findPebble:5.5,givePebble:5,receivePebble:5.5,buildNest:4.5,greet:7,huddle:4,hatch:5,growUp:5};
 const hushed=()=>S.quiet||full||(mic&&S.quietCalls);
 // ---- sound: tiny synthesised chirps ----
 let AC;function chirp(notes=[880,1175],vol=.05){if(!S.sound||(hushed()&&!(calling&&!S.quiet))||window.MUTE)return;try{AC??=new AudioContext;AC.resume();let t=AC.currentTime+.02;
@@ -276,12 +276,14 @@ function*ambient(){
     if(isClosed(S)&&!T.focus&&!bub){label='asleep';yield*snooze(()=>!isClosed(S)||T.focus||Music.on||pending.length);continue}
     if(riding()&&!aboard)yield*board();
     if(Music.on){yield*vibe(rnd(26,44));if(Music.on&&!Music.only&&!riding()||Music.on&&T.focus=='focus'&&Math.random()<.5)yield*grooves();continue}      // music: the headphones pose, with a little something now and then
-    if(T.focus=='focus'){label='keeping the egg warm';yield*loop(P,has('study')?'study':'focus',2,()=>T.focus!='focus'||Music.on||riding()&&!aboard);continue}
+    if(typingNow()){yield*typeAlong();continue}
+    if(T.focus=='focus'){label='keeping the egg warm';yield*loop(P,has('study')?'study':'focus',2,()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
     if(aiBusy()){label='thinking';yield*loop(P,'thinking',2,()=>!aiBusy());continue}
     if(I.idle>=150&&!bub){label='asleep';yield*snooze(()=>I.idle<5||pending.length||aiBusy());continue}
-    P.set('idle');const t=rnd(2.5,7)/S.lively;for(let a=0,b=rnd(1.5,3.5);a<t;a+=dt){if(a>b){b+=rnd(1.5,4);yield*play(P,'blink');P.set('idle')}P.step(dt);yield}
+    if(onDuty()&&!bub&&P.on==null&&Math.random()<.75){label='working beside you';yield*loop(P,has('study')?'study':'focus',rnd(25,50),()=>!onDuty()||Music.on||T.focus||pending.length||bub||typingNow());if(!bub)continue}
+    P.set('idle');const t=rnd(2.5,7)/S.lively;for(let a=0,b=rnd(1.5,3.5);a<t&&!typingNow();a+=dt){if(a>b){b+=rnd(1.5,4);yield*play(P,'blink');P.set('idle')}P.step(dt);yield}
     if(now-lastKey<6e3||I.idle>60||Math.random()>.75*S.lively)continue;    // stay put while you're busy
-    const s=support(P);if(!s)return;const r=Math.random();
+    const s=support(P);if(!s)return;const r=onDuty()?pick([.3,.4,.95]):Math.random();      // work hours: a little walk or a look around, nothing more
     if(r<.1&&P.on==null&&!hushed()){if(S.surprises!==false&&Math.random()<.14)yield*nap();else yield*pastime();continue}
     if(r<.2&&P.on==null&&decorOut().length){yield*enjoy(pick(decorOut()));continue}
     if(r<.46){label='waddling';yield*walk(P,clamp(P.x+rnd(-320,320),s.a+24,s.b-24))}
@@ -300,7 +302,7 @@ function*edgePeek(){label='keeping out of the way';const r=P.x>=W.w/2;P.on=null;
 const NEED=60;let wob=0;
 function crack(n){if(P.stage!='egg'||cur)return;S.hatch+=n;wob=.5;save();if(S.hatch>=NEED)run(hatching(),5,'hatching')}
 function*hatching(){hush();Show.sky(1);P.anim='hatch';for(let f=4;f<8;f++){P.f=f;chirp(f==5?[520,1040]:[700+f*60],.06);if(f==5)puff();for(let t=0,e=f==7?1.3:.65;t<e;t+=dt){P.big=Math.min(2.1,P.big+dt*.55);yield}}
-  S.stage=P.stage='chick';S.hatchedAt=Date.now();save();status();Show.sky(1);Show.snow(150);Show.burst(P.x,P.y-P.tall*.5);chirp([523,784,1047,1568],.07);for(let i=0;i<6;i++)heart();try{P.set('done');for(let t=0;t<3.4;t+=dt){if(t>1.8)P.big=Math.max(1,P.big-dt*.8);P.step(dt);yield}}finally{setTimeout(()=>{Show.sky(0);Show.snow(S.snow?14:0)},4500)}askName();yield*play(P,'greet',2)}
+  S.stage=P.stage='chick';S.hatchedAt=Date.now();save();status();Show.sky(1);Show.snow(150);Show.burst(P.x,P.y-P.tall*.5);chirp([523,784,1047,1568],.07);for(let i=0;i<6;i++)heart();try{P.set('done');for(let t=0;t<3.4;t+=dt){if(t>1.8)P.big=Math.max(1,P.big-dt*.8);P.step(dt);yield}}finally{setTimeout(()=>{Show.sky(0);Show.snow(S.snow?SNOWFALL:0)},4500)}askName();yield*play(P,'greet',2)}
 const askName=()=>say(`Hi${you()}! What will you call me?`,{secs:90,buttons:[['Name me',()=>panel('name')],['Later']]});
 const panel=mode=>post({t:'panel',mode,x:P.x,y:P.y-P.tall-14});
 function*grow(to){prio=3;label='growing up';P.set('growUp');P.f=0;while(!strip('growUp',colourOf(P.colour)))yield;chirp([660,880,1100,1320]);yield*play(P,'growUp');P.stage=S.stage=to;save();P.set('idle');for(let i=0;i<5;i++)heart();say(`Look${you()}, I'm all grown up!`,{secs:6});yield*play(P,'done',2)}
@@ -320,14 +322,14 @@ const N={
   mic(v){const c=mic!=v;mic=v;if(c&&wantMusic)syncMusic()},
   bag(n){bagN=n;if(P&&label!='fetching your mail')dress()},
   dragging(v){fd=v;if(v&&P.stage!='egg'&&!hushed()&&prio<2)run(holdStill(),2)},
-  caught(n){fd=false;if(n&&P.stage!='egg')run(caught(n),2);else{hush();say("I couldn't carry that one.",{secs:4})}hover()},
+  caught(n){fd=false;if(n<0)return hover();if(n&&P.stage!='egg')run(caught(n),2);else{hush();say("I couldn't carry that one.",{secs:4})}hover()},
   events(a){evs=a;status()},
   booking(b){queue('b'+b.id,()=>booked(b))},
   front:(...a)=>front(...a),
   mail(n,link){if(mailBase==null||n<mailBase)mailBase=n;mailN=n;status();if(n>mailBase&&P.stage!='egg'&&T.focus!='focus'&&now-mailAt>3e5){const k=n-mailBase;mailAt=now;mailBase=n;queue('mail',()=>mailRun(k,link))}},
   mailOff(){mailN=mailBase=null;status()},
   tick(x,y,k,c,s,idle){const d=Math.hypot(x-M.x,y-M.y);M.x=x;M.y=y;I.idle=idle;
-    if(ci){const dk=clamp(k-ci[0],0,20);if(dk){lastKey=now;crack(dk)}
+    if(ci){const dk=clamp(k-ci[0],0,20);if(dk){keyRun=now-lastKey>1500?dk:keyRun+dk;taps=Math.min(taps+dk,2);lastKey=now;crack(dk)}
       const hx=Math.abs(x-P.x)<P.half,hy=y<P.y-P.tall*.3&&y>P.y-P.tall*1.05;
       if(hx&&hy&&!drag&&P.stage!='egg'&&d>1&&d<90){rub=Math.min(200,rub+d);if(rub>110){rubAt=now;if(label!='enjoying that'&&prio<2)run(petted(),1)}}else if(!hx||!hy)rub=0;else rub*=.97}
     ci=[k];hover()},
@@ -337,7 +339,7 @@ const N={
     if(w=='thinking'&&prio<1)finish()},
   cmd(o){const c=o.c;
     if(c=='show')return P.stage=='egg'?0:run(grand(),5);
-    if(c=='snow'){S.snow=!S.snow;Show.snow(S.snow?14:0);save();return}
+    if(c=='snow'){S.snow=!S.snow;Show.snow(S.snow?SNOWFALL:0);if(S.snow)Show.gust();if(prio<2&&!hushed()&&P.stage!='egg')say(S.snow?'Snow!':'Okay, no more snow.',{secs:2.5});save();return}
     if(c=='openGift')return openGift();
     if(c=='rewards'||c=='mail'){if(P.stage=='egg')return;hush();return panel(c)}
     if(c=='buy')return buy(o.id);
@@ -350,7 +352,7 @@ const N={
     if(c=='skipBreak'){if(T.focus=='break'){T.paused=false;if(T.rest)stopFocus();else{T.focus='';startFocus()}}return}
     if(c=='focusOn'){const t=S.todos.find(t=>t.id==o.id);working=t?t.t:'';return startFocus()}
     if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);
-      for(const[k,a,b,z]of[['meetMin',1,60,5],['focusMin',1,180,25],['breakMin',1,60,5],['rounds',2,10,4],['dayStart',0,22,9],['dayEnd',1,24,18],['rescueMin',5,120,20],['focusGoal',0,720,120],['longMin',1,90,15],['stretchMin',0,480,60],['waterMin',0,480,90],['restMin',0,480,90],['restLen',1,60,5],['waterGoal',1,20,8],['careFrom',0,23,7],['careTo',1,24,23]])S[k]=clamp(Math.round(+S[k]),a,b),isNaN(S[k])&&(S[k]=z);
+      for(const[k,a,b,z]of[['meetMin',1,60,5],['focusMin',1,180,25],['breakMin',1,60,5],['rounds',2,10,4],['dayStart',0,22,9],['dayEnd',1,24,18],['rescueMin',5,120,20],['focusGoal',0,720,120],['longMin',1,90,15],['stretchMin',0,480,45],['checkMin',0,480,45],['waterMin',0,480,90],['restMin',0,480,90],['restLen',1,60,5],['waterGoal',1,20,8],['careFrom',0,23,7],['careTo',1,24,23]])S[k]=clamp(Math.round(+S[k]),a,b),isNaN(S[k])&&(S[k]=z);
       P.colour=S.colour;dress();for(const k in CARE)if(CARE[k]in o.p)due(k);if('grow'in o.p)checkStage();nest();save();status();return}
     if(c=='named'){S.name=clean(o.name,20)||S.name;S.named=true;save();status();hush();say(`${S.name}! I love it.`,{secs:5});if(!S.toured){S.toured=true;save();setTimeout(()=>{hush();panel('home')},3200)}chirp([880,1175,1480]);if(prio<2)run((function*(){for(let i=0;i<4;i++)heart();yield*play(P,'done',2)})(),2);return}
     if(c=='ask'||c=='name'){if(P.stage=='egg')return say('Hatch me first!',{secs:3});hush();return panel(c=='ask'?'home':c)}
@@ -399,7 +401,7 @@ addEventListener('mouseup',e=>{if(nd){if(lift[nd.key])falling[nd.key]={v:0,x:()=
   else if(P.stage=='egg')crack(6);else if(prio<3&&!hushed()){chirp();hush();panel('home');if(prio<2)run((function*(){label='saying hi';yield*play(P,pick(['greet','done']))})(),1)}
   hover()});
 // ---- frame loop ----
-function status(){macFocus();const age=S.hatchedAt?Math.floor((Date.now()-S.hatchedAt)/DAY)+1:0;post({t:'status',x:P.x,egg:S.stage=='egg',focus:T.focus,end:T.focus=='focus'||T.focus=='break'?Date.now()+T.end-now:0,paused:T.paused,left:T.left,pom:T.pom,long:T.long,flow:T.flow,total:T.focus=='focus'?T.mins:T.rest?S.restLen:T.brk,music:wantMusic,held:wantMusic&&!Music.on,track:Music.track,evs:later().slice(0,5),tom:later().length?null:tomorrow()||null,rest:T.rest,working,tiny:!!T.tiny,step:T.step,mate:mate?.who||'',asked:asked?.name||'',busyDays:busy,line:[`day ${age}`,`level ${levelOf(S.xp).l}`,`${purse(S)} pebble${purse(S)==1?'':'s'}`,mailN!=null&&`${mailN} unread`].filter(Boolean).join(', '),next:(n=>n?`Next: ${n.title}, ${hm(n.start)}`:'')(later().find(e=>e.start>Date.now()))})}
+function status(){macFocus();const age=S.hatchedAt?Math.floor((Date.now()-S.hatchedAt)/DAY)+1:0;post({t:'status',x:P.x,egg:S.stage=='egg',focus:T.focus,end:T.focus=='focus'||T.focus=='break'?Date.now()+T.end-now:0,paused:T.paused,left:T.left,pom:T.pom,long:T.long,flow:T.flow,total:T.focus=='focus'?T.mins:T.rest?S.restLen:T.brk,music:wantMusic,held:wantMusic&&!Music.on,track:Music.track,evs:later().slice(0,5),tom:later().length?null:tomorrow()||null,rest:T.rest,working,tiny:!!T.tiny,step:T.step,mate:mate?.who||'',asked:asked?.name||'',doing:doingNow(),duty:onDuty(),look:looked,busyDays:busy,line:[`day ${age}`,`level ${levelOf(S.xp).l}`,`${purse(S)} pebble${purse(S)==1?'':'s'}`,mailN!=null&&`${mailN} unread`].filter(Boolean).join(', '),next:(n=>n?`Next: ${n.title}, ${hm(n.start)}`:'')(later().find(e=>e.start>Date.now()))})}
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 let slow=0,last=performance.now(),off=Date.now()-performance.now();
 function secondly(){
@@ -443,4 +445,4 @@ function frame(t){
 function*calm(){label='resting quietly';P.set('idle');while(S.quiet){if(Music.on){yield*vibe(5);P.set('idle');continue}for(let t=0,e=rnd(3,6);t<e&&S.quiet;t+=dt){P.step(dt);yield}yield*play(P,'blink');P.set('idle')}}
 window.N=N;
 initArt().then(()=>{P=new Pen({x:W.w*.6,y:ground(),stage:S.stage,colour:S.colour,outfit:S.outfit});now=last=performance.now();for(const k in CARE)if(!(S.next[k]>Date.now()))due(k,Math.min(every(k),9e5));
-  post({t:'ready'});setTimeout(()=>{P.x=S.stage=='egg'?W.w*.5:W.w*.6;P.y=ground();if(S.own==null)creditPast();nest();status();if(S.presents)setTimeout(dropGift,S.shown?6e3:28e3);if(S.snow)Show.snow(14);if(!S.shown&&!hushed())setTimeout(()=>run(S.stage=='egg'&&!S.hatch?arrival():grand(S.named?'Ta-da! I can do that any time. It’s in my menu.':''),5),900);else if(S.stage=='egg')say('Something is inside… type or click to help it hatch!',{secs:15});else if(!S.named)askName();requestAnimationFrame(frame)},120);setInterval(status,6e4)});
+  post({t:'ready'});setTimeout(()=>{P.x=S.stage=='egg'?W.w*.5:W.w*.6;P.y=ground();if(S.own==null)creditPast();nest();status();if(S.presents)setTimeout(dropGift,S.shown?6e3:28e3);if(S.snow)Show.snow(SNOWFALL);if(!S.shown&&!hushed())setTimeout(()=>run(S.stage=='egg'&&!S.hatch?arrival():grand(S.named?'Ta-da! I can do that any time. It’s in my menu.':''),5),900);else if(S.stage=='egg')say('Something is inside… type or click to help it hatch!',{secs:15});else if(!S.named)askName();requestAnimationFrame(frame)},120);setInterval(status,6e4)});
