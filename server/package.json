@@ -1,6 +1,0 @@
-{
-  "name": "wadsworth-snowmail",
-  "private": true,
-  "scripts": { "start": "node relay.js" },
-  "engines": { "node": ">=22.13" }
-}
