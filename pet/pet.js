@@ -277,10 +277,10 @@ function*ambient(){
     if(riding()&&!aboard)yield*board();
     if(Music.on){yield*vibe(rnd(26,44));if(Music.on&&!Music.only&&!riding()||Music.on&&T.focus=='focus'&&Math.random()<.5)yield*grooves();continue}      // music: the headphones pose, with a little something now and then
     if(typingNow()){yield*typeAlong();continue}
-    if(T.focus=='focus'){label='keeping the egg warm';yield*loop(P,has('study')?'study':'focus',2,()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
+    if(T.focus=='focus'){label='keeping the egg warm';yield*company(()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
     if(aiBusy()){label='thinking';yield*loop(P,'thinking',2,()=>!aiBusy());continue}
     if(I.idle>=150&&!bub){label='asleep';yield*snooze(()=>I.idle<5||pending.length||aiBusy());continue}
-    if(onDuty()&&!bub&&P.on==null&&Math.random()<.75){label='working beside you';yield*loop(P,has('study')?'study':'focus',rnd(25,50),()=>!onDuty()||Music.on||T.focus||pending.length||bub||typingNow());if(!bub)continue}
+    if(onDuty()&&!bub&&P.on==null&&Math.random()<.75){label='working beside you';yield*company(()=>!onDuty()||Music.on||T.focus||pending.length||bub||typingNow());if(!bub)continue}
     P.set('idle');const t=rnd(2.5,7)/S.lively;for(let a=0,b=rnd(1.5,3.5);a<t&&!typingNow();a+=dt){if(a>b){b+=rnd(1.5,4);yield*play(P,'blink');P.set('idle')}P.step(dt);yield}
     if(now-lastKey<6e3||I.idle>60||Math.random()>.75*S.lively)continue;    // stay put while you're busy
     const s=support(P);if(!s)return;const r=onDuty()?pick([.3,.4,.95]):Math.random();      // work hours: a little walk or a look around, nothing more
@@ -294,6 +294,15 @@ function*ambient(){
     else if(r<.9&&S.foundDay!=new Date().toDateString()){S.foundDay=new Date().toDateString();save();yield*getPebble('Ooh, shiny!');prio=0}
     else{label='looking around';yield*play(P,'peek')}
   }}
+// Quiet company while you work: mostly just sitting with you, now and then something small. A book only comes out once in a while.
+let didLast='';
+function*company(stop){const focus=T.focus=='focus',can=[['sit',5],['huddle',focus&&has('huddle')?4:0],['thinking',2],['peek',1],['drink',1],['stretch',1],['read',1]].filter(([k,n])=>n&&k!=didLast);
+  let r=Math.random()*can.reduce((a,c)=>a+c[1],0);const k=didLast=(can.find(c=>(r-=c[1])<0)||can[0])[0];
+  if(k=='read')return yield*loop(P,'focus',rnd(12,20),stop);
+  if(k=='huddle')return yield*loop(P,'huddle',rnd(12,24),stop);
+  if(k=='thinking')return yield*loop(P,'thinking',rnd(4,7),stop);
+  if(k!='sit')return yield*loop(P,k,8/(FPS[k]||6),stop);
+  P.set('idle');for(let t=0,b=rnd(2,5),n=rnd(14,26);t<n&&!stop();t+=dt){if(t>b){b+=rnd(2.5,6);yield*play(P,'blink');P.set('idle')}P.step(dt);yield}}
 function*edgePeek(){label='keeping out of the way';const r=P.x>=W.w/2;P.on=null;P.vy=0;
   if(P.stage!='egg'){P.set('waddle');const x=r?W.w+P.half*.2:-P.half*.2;if(!full&&P.y<ground()-2)yield*drop(0),prio=1;P.y=ground();if(!full)while(Math.abs(P.x-x)>3){face(P,x);P.x+=P.dir*130*S.size*dt;P.step(dt);yield;P.y=ground()}P.x=x;P.dir=r?-1:1}
   while(hushed()&&!S.quiet){P.y=ground();P.set('peek');P.hold=true;P.f=2;yield*wait(rnd(5,10));P.hold=false;P.f=2;P.ft=0;while(P.f<6){P.step(dt);yield}}
@@ -417,7 +426,7 @@ function secondly(){
   for(const r of[...S.reminders]){if(r.once||r.every?r.at<=cl:r.time==hm&&r.day!=day&&(!r.days||r.days.includes(d.getDay()))){if(r.once)S.reminders=S.reminders.filter(q=>q!==r);else if(r.every)r.at=cl+r.every*6e4;else r.day=day;save();if(r.every&&I.idle>300)continue;queue('r'+r.text,()=>remind(r.text),()=>tellRemind(r.text))}}
 }
 function layout(){
-  const eg=$('egg'),se=T.focus=='focus'&&P.anim=='focus';if(eg.hidden==se)eg.hidden=!se;if(se){const w=34*S.size;eg.style.width=w+'px';eg.style.transform=`translate(${P.x+P.dir*P.half*.95-w/2}px,${P.y-w*1.2}px)`}
+  const eg=$('egg'),se=T.focus=='focus'&&label=='keeping the egg warm';if(eg.hidden==se)eg.hidden=!se;if(se){const w=34*S.size;eg.style.width=w+'px';eg.style.transform=`translate(${P.x+P.dir*P.half*.95-w/2}px,${P.y-w*1.2}px)`}
   const t=$('tag'),txt=P.stage=='egg'||full?'':[(T.focus=='focus'||T.focus=='break')&&(T.paused?'Paused ':T.focus=='break'?'Break ':'')+mmss(T.flow&&T.focus=='focus'?spent():T.paused?T.left:T.end-now),T.focus=='focus'&&(T.tiny?T.step:working),S.timer&&'Timer '+mmss(S.timer.at-Date.now()),S.note].filter(Boolean).join(' · ');
   if(t._t!=txt){t._t=txt;t.textContent=txt;t.hidden=!txt;t._w=t.offsetWidth;t._h=t.offsetHeight}
   const hat=P.outfit.head&&P.stage!='egg'?30*S.size:0,grip=P.anim=='pickedUp',head=p=>grip&&p==P?p.y-6:p.y-p.tall-8-(p==P?hat:0);let y=head(P);

@@ -113,7 +113,7 @@ function toyCmd(k){if(P.stage=='egg')return;hush();const bring=q=>{let t=toy(q);
 function*pastime(){const t=TOYS.find(t=>!t.pin&&t.k!='snow');if(t&&Math.random()<.6){yield*playWith(t,rnd(8,16));return}
   const r=Math.random();if(r<.4)yield*catchFlake();else if(r<.72)yield*skim();else if(r<.86&&S.lively>=1){yield*playWith(new Toy('ball',clamp(P.x+P.dir*140,60,W.w-60),W.top+30,{life:6e4}),16)}else{label='hopping about';for(let i=0;i<3&&P.on==null;i++){P.vy=-250;P.dir=i%2?-P.dir:P.dir;yield*drop(P.dir*70);prio=0;Soft.play('crunch',{own:true,v:.4})}}}
 // While music plays it mostly sits with its headphones on, and sometimes gets up and does something with them still on.
-function*grooves(){const r=Math.random();if(T.focus=='focus'){label='keeping the egg warm';yield*loop(P,'focus',rnd(14,24),()=>T.focus!='focus'||!Music.on||riding()&&!aboard);return}
+function*grooves(){const r=Math.random();if(T.focus=='focus'){label='keeping the egg warm';yield*company(()=>T.focus!='focus'||!Music.on||riding()&&!aboard);return}
   if(r<.4&&P.on==null){label='waddling to the music';const s=support(P),d=P.x>W.w/2?-1:1;for(const k of[1,-1]){if(!Music.on||!s)break;yield*walk(P,clamp(P.x+d*k*rnd(90,190),s.a+24,s.b-24),58)}}
   else if(r<.6){label='dancing';yield*play(P,'done',3)}else if(r<.78){label='stretching to the music';yield*loop(P,'stretch',4,()=>!Music.on)}else{label='sipping something warm';Soft.play('drip');yield*play(P,'drink')}P.set('idle')}
 
