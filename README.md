@@ -1,2 +1,2 @@
-# Waddleback
-The website for Waddleback, a desktop penguin for Mac.
+# Wadsworth
+The website for Wadsworth, a desktop penguin for Mac.
