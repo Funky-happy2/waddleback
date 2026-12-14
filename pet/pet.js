@@ -132,8 +132,8 @@ function*remind(m){label='reminding you';tellRemind(m);yield*play(P,'reminder',3
 const unpause=()=>{if(T.paused){T.paused=false;T.end=now+T.left}};
 function pauseTimer(){if(T.focus!='focus'&&T.focus!='break')return;if(T.paused)unpause();else{T.left=Math.max(0,T.end-now);T.paused=true}status()}
 const spent=()=>T.mins*6e4-(T.paused?T.left:T.end-now);       // time focused so far in this session
-function startFocus(want){T.tiny=false;if(S.closed)S.closed='';did('focus');T.slips=0;okay={};drift='';T.flow=S.flow&&!want;{const w=todo().find(t=>t.t==working)||todo().find(t=>t.id==T.work);T.work=w?w.id:'';if(w)working=w.t}T.rest=T.paused=false;if(S.music.auto&&!Music.on)music(true);T.focus='focus';const e=later().find(e=>e.start>Date.now()),g=e?Math.floor((e.start-Date.now())/6e4)-S.meetMin:999,cut=!want&&g>=5&&g<S.focusMin;T.mins=T.flow?360:want||(cut?g:S.focusMin);T.end=now+T.mins*6e4;say(T.flow?'Take your time.\nTell me when you want a break.':cut?`${g} minutes!\n${e.title} is at ${hm(e.start)}.`:`${T.mins} minutes!\nI'll keep the egg warm.`,{secs:5});setMark(findTodo(T.work));status();if(prio<2)finish()}
-function stopFocus(){const b=T.focus!='focus',m=b?0:Math.floor(spent()/6e4);if(!b){keepMark();if(mate){mailTo(mate.pal,'withleft');mateOff()}if(T.tiny){T.tiny=false;T.focus='';T.work='';working='';say('Okay. Trying counts too.',{secs:4});status();if(/egg warm|listening/.test(label))finish();return}}if(m>=5){if(T.flow)return flowDone();logWork(m);bump('focus',m);save()}const note=!b&&m>=3&&S.mark?.t;T.work='';working='';T.focus='';T.rest=T.paused=false;T.pom=0;if(note)say('Okay. Where should you pick it up next time?',{secs:40,buttons:[['Leave a note',()=>panel('note')],['No need']]});else say(b?'Back to it, then!':'Okay, the egg can wait.',{secs:3});status();if(label=='keeping the egg warm')finish()}
+function startFocus(want){T.tiny=false;if(S.closed)S.closed='';did('focus');T.slips=0;okay={};drift='';T.flow=S.flow&&!want;{const w=todo().find(t=>t.t==working)||todo().find(t=>t.id==T.work);T.work=w?w.id:'';if(w)working=w.t}T.rest=T.paused=false;if(S.music.auto&&!Music.on)music(true);T.focus='focus';const e=later().find(e=>e.start>Date.now()),g=e?Math.floor((e.start-Date.now())/6e4)-S.meetMin:999,cut=!want&&g>=5&&g<S.focusMin;T.mins=T.flow?360:want||(cut?g:S.focusMin);T.end=now+T.mins*6e4;say(T.flow?'Take your time.\nTell me when you want a break.':cut?`${g} minutes!\n${e.title} is at ${hm(e.start)}.`:`${T.mins} minutes!\nI’ll stay right here with you.`,{secs:5});setMark(findTodo(T.work));status();if(prio<2)finish()}
+function stopFocus(){const b=T.focus!='focus',m=b?0:Math.floor(spent()/6e4);if(!b){keepMark();if(mate){mailTo(mate.pal,'withleft');mateOff()}if(T.tiny){T.tiny=false;T.focus='';T.work='';working='';say('Okay. Trying counts too.',{secs:4});status();if(/focusing with|listening/.test(label))finish();return}}if(m>=5){if(T.flow)return flowDone();logWork(m);bump('focus',m);save()}const note=!b&&m>=3&&S.mark?.t;T.work='';working='';T.focus='';T.rest=T.paused=false;T.pom=0;if(note)say('Okay. Where should you pick it up next time?',{secs:40,buttons:[['Leave a note',()=>panel('note')],['No need']]});else say(b?'Back to it, then!':'Okay, the egg can wait.',{secs:3});status();if(label=='focusing with you')finish()}
 const nestHome=()=>clamp(S.nestX*W.w,180*S.size,W.w-70*S.size);
 // The rocks only lie about while they are needed: when a pebble is added, or while you move them.
 let rocksUntil=0;const rocksOut=s=>{rocksUntil=now+s*1e3;nest()},rocksOn=()=>S.rocks=='always'||S.rocks!='never'&&(now<rocksUntil||nd?.key=='nestX');
@@ -158,7 +158,7 @@ function front(app,host){if(T.focus!='focus'||T.paused||!S.guard.on){drift='';re
   if(drift!=h){drift=h;driftN=0}if(++driftN<3||now-guardAt<45e3||hushed())return;                     // a quick look is fine; about 9 seconds is drifting
   guardAt=now;T.slips++;const isApp=!!appHit(app);run(guardRun(h,isApp),2)}
 function*guardRun(h,isApp){label='keeping you on track';if(P.on!=null){P.vy=-240;yield*drop(0);prio=2}yield*walk(P,clamp(M.x,90,W.w-90),150);chirp([700,560]);
-  say(`${pick(['Psst','Hey','Um'])}${you()}, ${h}?${working?`\nWe were on: ${working}`:'\nThe egg is getting cold.'}${findTodo(T.work)?.step?`\nNext: ${findTodo(T.work).step}`:''}`,{secs:40,buttons:[['Back to work',()=>{if(isApp)post({t:'hideFront',s:h});if(seenApps.length)post({t:'reopen',apps:[seenApps[0].id]});heart()}],['5 minutes',()=>okay[h]=now+3e5],["It's for work",()=>okay[h]=Infinity]]});
+  say(`${pick(['Psst','Hey','Um'])}${you()}, ${h}?${working?`\nWe were on: ${working}`:'\nReady to go back?'}${findTodo(T.work)?.step?`\nNext: ${findTodo(T.work).step}`:''}`,{secs:40,buttons:[['Back to work',()=>{if(isApp)post({t:'hideFront',s:h});if(seenApps.length)post({t:'reopen',apps:[seenApps[0].id]});heart()}],['5 minutes',()=>okay[h]=now+3e5],["It's for work",()=>okay[h]=Infinity]]});
   yield*play(P,'reminder',2);P.set('idle');while(bub&&T.focus=='focus')yield P.step(dt)}
 // Slow breathing to settle in: 4 seconds in, 6 seconds out.
 function*breathe(){label='breathing with you';if(P.on!=null){P.vy=-240;yield*drop(0);prio=3}P.set('idle');
@@ -277,7 +277,7 @@ function*ambient(){
     if(riding()&&!aboard)yield*board();
     if(Music.on){yield*vibe(rnd(26,44));if(Music.on&&!Music.only&&!riding()||Music.on&&T.focus=='focus'&&Math.random()<.5)yield*grooves();continue}      // music: the headphones pose, with a little something now and then
     if(typingNow()){yield*typeAlong();continue}
-    if(T.focus=='focus'){label='keeping the egg warm';yield*company(()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
+    if(T.focus=='focus'){label='focusing with you';yield*company(()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
     if(aiBusy()){label='thinking';yield*loop(P,'thinking',2,()=>!aiBusy());continue}
     if(I.idle>=150&&!bub){label='asleep';yield*snooze(()=>I.idle<5||pending.length||aiBusy());continue}
     if(onDuty()&&!bub&&P.on==null&&Math.random()<.75){label='working beside you';yield*company(()=>!onDuty()||Music.on||T.focus||pending.length||bub||typingNow());if(!bub)continue}
@@ -296,7 +296,7 @@ function*ambient(){
   }}
 // Quiet company while you work: mostly just sitting with you, now and then something small. A book only comes out once in a while.
 let didLast='';
-function*company(stop){const focus=T.focus=='focus',can=[['sit',5],['huddle',focus&&has('huddle')?4:0],['thinking',2],['peek',1],['drink',1],['stretch',1],['read',1]].filter(([k,n])=>n&&k!=didLast);
+function*company(stop){const focus=T.focus=='focus',can=[['sit',5],['huddle',focus&&has('huddle')?1:0],['thinking',2],['peek',1],['drink',1],['stretch',1],['read',1]].filter(([k,n])=>n&&k!=didLast);
   let r=Math.random()*can.reduce((a,c)=>a+c[1],0);const k=didLast=(can.find(c=>(r-=c[1])<0)||can[0])[0];
   if(k=='read')return yield*loop(P,'focus',rnd(12,20),stop);
   if(k=='huddle')return yield*loop(P,'huddle',rnd(12,24),stop);
@@ -426,7 +426,6 @@ function secondly(){
   for(const r of[...S.reminders]){if(r.once||r.every?r.at<=cl:r.time==hm&&r.day!=day&&(!r.days||r.days.includes(d.getDay()))){if(r.once)S.reminders=S.reminders.filter(q=>q!==r);else if(r.every)r.at=cl+r.every*6e4;else r.day=day;save();if(r.every&&I.idle>300)continue;queue('r'+r.text,()=>remind(r.text),()=>tellRemind(r.text))}}
 }
 function layout(){
-  const eg=$('egg'),se=T.focus=='focus'&&label=='keeping the egg warm';if(eg.hidden==se)eg.hidden=!se;if(se){const w=34*S.size;eg.style.width=w+'px';eg.style.transform=`translate(${P.x+P.dir*P.half*.95-w/2}px,${P.y-w*1.2}px)`}
   const t=$('tag'),txt=P.stage=='egg'||full?'':[(T.focus=='focus'||T.focus=='break')&&(T.paused?'Paused ':T.focus=='break'?'Break ':'')+mmss(T.flow&&T.focus=='focus'?spent():T.paused?T.left:T.end-now),T.focus=='focus'&&(T.tiny?T.step:working),S.timer&&'Timer '+mmss(S.timer.at-Date.now()),S.note].filter(Boolean).join(' · ');
   if(t._t!=txt){t._t=txt;t.textContent=txt;t.hidden=!txt;t._w=t.offsetWidth;t._h=t.offsetHeight}
   const hat=P.outfit.head&&P.stage!='egg'?30*S.size:0,grip=P.anim=='pickedUp',head=p=>grip&&p==P?p.y-6:p.y-p.tall-8-(p==P?hat:0);let y=head(P);

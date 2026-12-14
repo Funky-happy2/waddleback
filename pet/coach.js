@@ -41,13 +41,13 @@ function*rescue(h,m,isApp){label='fishing you out';if(P.on!=null){P.vy=-240;yiel
 // ---- 4. time you can see: during a session the penguin drifts across the screen on an ice floe ----
 const FLOE=`<svg viewBox="0 0 64 11" width="100%" height="100%" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="M6 0h50v1h4v2h3v4h-3v2h-6v2h-42v-2h-7v-2h-4v-4h2v-2h3z" fill="#1b2233"/><path d="M6 1h50v1h4v2h2v1h-60v-1h2v-2h2z" fill="#f4fcff"/><path d="M2 5h60v2h-3v1h-54v-1h-3z" fill="#bfe6f5"/><path d="M6 8h48v1h-5v1h-36v-1h-7z" fill="#7fc1de"/></svg>`;
 const floeEl=Object.assign(document.createElement('div'),{id:'ride',hidden:true}),flagEl=drawDecor(document.createElement('canvas'),'flag');floeEl.innerHTML=FLOE;flagEl.id='goal';flagEl.hidden=true;floeEl.style.cssText=flagEl.style.cssText='position:absolute;left:0;top:0;pointer-events:none;will-change:transform';flagEl.className='decor';
-document.body.insertBefore(flagEl,$('nest'));document.body.insertBefore(floeEl,$('egg'));
+document.body.insertBefore(flagEl,$('nest'));document.body.insertBefore(floeEl,$('bub'));
 let aboard=false;
 const riding=()=>S.floe&&T.focus=='focus'&&!T.flow&&!S.quiet&&!full&&P.stage!='egg';
 const rideX=()=>{const a=Math.max(70,W.w*.06),b=W.w*.92;return a+(b-a)*clamp(spent()/(T.mins*6e4),0,1)};
 function*board(){if(!riding()){aboard=false;return}const x=rideX();if(Math.abs(P.x-x)<6&&P.on==null){aboard=true;P.dir=1;return}if(P.on!=null){P.vy=-240;yield*drop(0);prio=0}label='hopping on the floe';yield*walk(P,x,Math.abs(P.x-x)>300?420:140,Math.abs(P.x-x)>300?'chase':'waddle');P.x=rideX();P.dir=1;aboard=true;yield}
 function rideFrame(){const on=riding();if(!on){aboard=false;if(!floeEl.hidden){floeEl.hidden=flagEl.hidden=true}return}const x=rideX(),w=(mate?250:118)*S.size*(P.stage=='adult'?1.35:1),h=20*S.size,mid=mate?x-mateGap()/2:x;
-  if(aboard){if(/egg warm|listening|typing along/.test(label)&&P.on==null&&!drag?.on){P.x=x;P.dir=1}else if(Math.abs(P.x-x)>30)aboard=false}
+  if(aboard){if(/focusing with|listening|typing along/.test(label)&&P.on==null&&!drag?.on){P.x=x;P.dir=1}else if(Math.abs(P.x-x)>30)aboard=false}
   floeEl.hidden=false;floeEl.style.width=w+'px';floeEl.style.height=h+'px';floeEl.style.transform=`translate(${mid-w/2}px,${ground()-h*.62}px)`;
   const fw=38*S.size,fx0=W.w*.92+(P.stage=='adult'?66:46)*S.size;flagEl.hidden=false;flagEl.style.width=fw+'px';flagEl.style.transform=`translate(${Math.min(W.w-fw-4,fx0)}px,${ground()-63*S.size}px)`}
 // ---- 5. meetings that cannot be missed: polite first, then impossible to ignore ----
