@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feedback for Penguino</title><meta name="description" content="Tell us what you'd like from Penguino, what broke, or what you love.">
+<link rel="icon" href="img/icon.png"><link rel="stylesheet" href="style.css?v=2612150940"></head><body class="light">
+<div class="in doc"><nav><b><img src="img/icon.png" alt="">Penguino</b><a class="keep" href="index.html">Back to Penguino</a></nav>
+<main><h1>Tell us something</h1><p>An idea, something that broke, or something you love. A sentence is plenty.</p>
+<form id="fb">
+<fieldset><legend>What is it about?</legend><label><input type="radio" name="kind" value="Idea" checked> An idea</label><label><input type="radio" name="kind" value="Problem"> Something broke</label><label><input type="radio" name="kind" value="Love"> Something I love</label></fieldset>
+<label for="msg">Your message</label><textarea id="msg" rows="7" maxlength="1500" required></textarea>
+<label for="on">What do you use?</label><select id="on"><option>Mac</option><option>Windows</option><option>Neither yet</option></select>
+<div class="row"><button class="btn go" type="submit">Send by email</button><button class="btn" type="button" id="copy">Copy it instead</button></div>
+<p id="said" role="status"></p></form>
+<p>“Send by email” opens your email app with the message ready, and you press send there. If nothing opens, copy it and email <a href="mailto:frankhorse25@gmail.com">frankhorse25@gmail.com</a>. This website keeps nothing you type.</p></main></div>
+<script>
+const TO='frankhorse25@gmail.com',$=s=>document.querySelector(s),said=t=>$('#said').textContent=t;
+const make=()=>{const kind=$('input[name=kind]:checked').value,m=$('#msg').value.trim();if(!m){said('Write a little something first.');$('#msg').focus();return}return{subject:`Penguino feedback: ${kind}`,body:`${m}\n\nI use: ${$('#on').value}`}};
+$('#fb').addEventListener('submit',e=>{e.preventDefault();const x=make();if(x){location.href=`mailto:${TO}?subject=${encodeURIComponent(x.subject)}&body=${encodeURIComponent(x.body)}`;said('Your email app should open now.')}});
+$('#copy').onclick=()=>{const x=make();if(x)navigator.clipboard.writeText(`To: ${TO}\nSubject: ${x.subject}\n\n${x.body}`).then(()=>said('Copied. Paste it into an email.'),()=>said('Copying did not work. Select your message and copy it by hand.'))};
+</script></body></html>

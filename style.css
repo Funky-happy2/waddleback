@@ -46,3 +46,9 @@ footer{background:var(--night);color:#b9c9ee;padding:30px 0 120px;font-size:16px
 .light nav{color:var(--ink)}
 @media(max-width:860px){body{font-size:17px}section{padding:72px 0}.top{grid-template-columns:minmax(0,1fr);padding-bottom:120px;gap:20px}.desk{height:400px}.win{width:min(270px,76vw)}#w2{width:min(255px,72vw)}.duo,.duo.r,.two,.steps{grid-template-columns:minmax(0,1fr);gap:36px}.duo img{max-width:320px}.duo.r>img{order:0}nav a:not(.keep){display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.steps .pic span{animation:none}.btn{transition:none}}
+/* feedback page */
+fieldset{border:0;padding:0;margin:0 0 22px;display:flex;flex-wrap:wrap;gap:8px 22px}legend,form>label{font-weight:800;display:block;margin:0 0 8px;width:100%}fieldset input{width:18px;height:18px;accent-color:var(--orange);vertical-align:-3px}
+textarea,select{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;margin:0 0 22px;max-width:100%}textarea{width:100%;resize:vertical}#said{min-height:1.6em;font-weight:700;margin-top:14px}
+/* teaser */
+.teaser .steps p{color:var(--soft)}.teaser h3{font-size:23px;margin:0 0 8px}.teaser .duo{margin-top:80px}
+#pet{pointer-events:none!important}
