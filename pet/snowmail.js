@@ -24,4 +24,4 @@ function*snowmail(l){prio=2;const v=l.at(-1);label=`reading Snowmail from ${v.na
       else if(n.k=='wave'){say(`${FROM(n)} says hi!`,{secs:6,who:G});heart(G);yield*play(G,'greet',3);yield*play(P,'greet',2)}
       else{say('Snowball!',{secs:3,who:G});yield*play(G,'done');Show.burst(P.x,P.y-P.tall*.6);Show.snow(150);chirp([300,200],.07);yield*play(P,'error');say(`${FROM(n)} got us!`,{secs:7,buttons:[['Throw one back',()=>post({t:'post',do:'send',id:n.pal,k:'snow'})],['Ha!']]});yield*stay(8)}}
     if(v.k!='hi')post({t:'post',do:'get'});hush();G.set('greet');yield*play(G,'greet');yield*tread(side>0?W.w+100:-100,120)
-  }finally{Show.snow(S.snow?SNOWFALL:0);G.cv.remove();guest=null}}
+  }finally{Show.snow(S.snow?snowRate():0);G.cv.remove();guest=null}}

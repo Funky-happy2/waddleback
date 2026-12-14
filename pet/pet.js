@@ -1,8 +1,8 @@
 const $=i=>document.getElementById(i),post=o=>window.webkit?.messageHandlers.n.postMessage(o);
-const SNOWFALL=32,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DAY=864e5;
+const SNOWFALL=110,snowRate=()=>SNOWFALL*S.snowAmount,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DAY=864e5;
 const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:'',back:''},named:false,size:1,stage:'egg',grow:'auto',hatch:0,hatchedAt:0,
   pebbles:0,hearts:0,nestX:.84,found:0,foundDay:'',gifts:[],friends:[],focusMin:25,breakMin:5,sessions:0,stretchMin:45,waterMin:90,reminders:[],note:'',
-  sound:true,soft:'touch',softVol:.6,quiet:false,quietCalls:true,lively:1,ai:true,display:null,
+  sound:true,soft:'touch',snowAmount:1,silly:true,softVol:.6,quiet:false,quietCalls:true,lively:1,ai:true,display:null,
   cal:false,meetMin:5,mail:'',who:'',aiDay:false,
   todos:[],bottles:[],cards:[],tripAt:0,blocks:0,iglooX:.68,home:true,hotkey:true,toured:false,
   fish:3,fed:0,food:40,foodAt:0,start:{},startHide:false,log:{},briefs:true,helloDay:'',byeDay:'',hungryDay:'',clips:false,
@@ -284,6 +284,7 @@ function*ambient(){
     P.set('idle');const t=rnd(2.5,7)/S.lively;for(let a=0,b=rnd(1.5,3.5);a<t&&!typingNow();a+=dt){if(a>b){b+=rnd(1.5,4);yield*play(P,'blink');P.set('idle')}P.step(dt);yield}
     if(now-lastKey<6e3||I.idle>60||Math.random()>.75*S.lively)continue;    // stay put while you're busy
     const s=support(P);if(!s)return;const r=onDuty()?pick([.3,.4,.95]):Math.random();      // work hours: a little walk or a look around, nothing more
+    if(S.silly!==false&&P.on==null&&!hushed()&&!bub&&!pending.length&&now>gagAt){const first=!gagAt;gagAt=now+(onDuty()?rnd(14,22):rnd(4,8))*6e4;if(!first){yield*gag();continue}gagAt=now+9e4}
     if(r<.1&&P.on==null&&!hushed()){if(S.surprises!==false&&Math.random()<.14)yield*nap();else yield*pastime();continue}
     if(r<.2&&P.on==null&&decorOut().length){yield*enjoy(pick(decorOut()));continue}
     if(r<.46){label='waddling';yield*walk(P,clamp(P.x+rnd(-320,320),s.a+24,s.b-24))}
@@ -311,7 +312,7 @@ function*edgePeek(){label='keeping out of the way';const r=P.x>=W.w/2;P.on=null;
 const NEED=60;let wob=0;
 function crack(n){if(P.stage!='egg'||cur)return;S.hatch+=n;wob=.5;save();if(S.hatch>=NEED)run(hatching(),5,'hatching')}
 function*hatching(){hush();Show.sky(1);P.anim='hatch';for(let f=4;f<8;f++){P.f=f;chirp(f==5?[520,1040]:[700+f*60],.06);if(f==5)puff();for(let t=0,e=f==7?1.3:.65;t<e;t+=dt){P.big=Math.min(2.1,P.big+dt*.55);yield}}
-  S.stage=P.stage='chick';S.hatchedAt=Date.now();save();status();Show.sky(1);Show.snow(150);Show.burst(P.x,P.y-P.tall*.5);chirp([523,784,1047,1568],.07);for(let i=0;i<6;i++)heart();try{P.set('done');for(let t=0;t<3.4;t+=dt){if(t>1.8)P.big=Math.max(1,P.big-dt*.8);P.step(dt);yield}}finally{setTimeout(()=>{Show.sky(0);Show.snow(S.snow?SNOWFALL:0)},4500)}askName();yield*play(P,'greet',2)}
+  S.stage=P.stage='chick';S.hatchedAt=Date.now();save();status();Show.sky(1);Show.snow(150);Show.burst(P.x,P.y-P.tall*.5);chirp([523,784,1047,1568],.07);for(let i=0;i<6;i++)heart();try{P.set('done');for(let t=0;t<3.4;t+=dt){if(t>1.8)P.big=Math.max(1,P.big-dt*.8);P.step(dt);yield}}finally{setTimeout(()=>{Show.sky(0);Show.snow(S.snow?snowRate():0)},4500)}askName();yield*play(P,'greet',2)}
 const askName=()=>say(`Hi${you()}! What will you call me?`,{secs:90,buttons:[['Name me',()=>panel('name')],['Later']]});
 const panel=mode=>post({t:'panel',mode,x:P.x,y:P.y-P.tall-14});
 function*grow(to){prio=3;label='growing up';P.set('growUp');P.f=0;while(!strip('growUp',colourOf(P.colour)))yield;chirp([660,880,1100,1320]);yield*play(P,'growUp');P.stage=S.stage=to;save();P.set('idle');for(let i=0;i<5;i++)heart();say(`Look${you()}, I'm all grown up!`,{secs:6});yield*play(P,'done',2)}
@@ -348,7 +349,8 @@ const N={
     if(w=='thinking'&&prio<1)finish()},
   cmd(o){const c=o.c;
     if(c=='show')return P.stage=='egg'?0:run(grand(),5);
-    if(c=='snow'){S.snow=!S.snow;Show.snow(S.snow?SNOWFALL:0);if(S.snow)Show.gust();if(prio<2&&!hushed()&&P.stage!='egg')say(S.snow?'Snow!':'Okay, no more snow.',{secs:2.5});save();return}
+    if(c=='snowAmount'){S.snowAmount=clamp(+o.v||1,.2,2.5);S.snow=true;Show.snow(snowRate());Show.gust(320*S.snowAmount);save();return}
+    if(c=='snow'){S.snow=!S.snow;Show.snow(S.snow?snowRate():0);if(S.snow)Show.gust(320*S.snowAmount);if(prio<2&&!hushed()&&P.stage!='egg')say(S.snow?'Snow!':'Okay, no more snow.',{secs:2.5});save();return}
     if(c=='openGift')return openGift();
     if(c=='rewards'||c=='mail'){if(P.stage=='egg')return;hush();return panel(c)}
     if(c=='buy')return buy(o.id);
@@ -360,7 +362,7 @@ const N={
     if(c=='mix'){const m={...S.music};for(const k of['vol',...AMB.map(a=>a[0])])if(k in o.p)m[k]=clamp(+o.p[k]||0,0,1);if(KINDS.some(k=>k[0]==o.p.kind))m.kind=o.p.kind;if('auto'in o.p)m.auto=!!o.p.auto;S.music=m;if(Music.on){Music.set(m);dress()}save();status();return}
     if(c=='skipBreak'){if(T.focus=='break'){T.paused=false;if(T.rest)stopFocus();else{T.focus='';startFocus()}}return}
     if(c=='focusOn'){const t=S.todos.find(t=>t.id==o.id);working=t?t.t:'';return startFocus()}
-    if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);
+    if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);S.snowAmount=clamp(+S.snowAmount||1,.2,2.5);if('snowAmount' in o.p||'snow' in o.p)Show.snow(S.snow?snowRate():0);
       for(const[k,a,b,z]of[['meetMin',1,60,5],['focusMin',1,180,25],['breakMin',1,60,5],['rounds',2,10,4],['dayStart',0,22,9],['dayEnd',1,24,18],['rescueMin',5,120,20],['focusGoal',0,720,120],['longMin',1,90,15],['stretchMin',0,480,45],['checkMin',0,480,45],['waterMin',0,480,90],['restMin',0,480,90],['restLen',1,60,5],['waterGoal',1,20,8],['careFrom',0,23,7],['careTo',1,24,23]])S[k]=clamp(Math.round(+S[k]),a,b),isNaN(S[k])&&(S[k]=z);
       P.colour=S.colour;dress();for(const k in CARE)if(CARE[k]in o.p)due(k);if('grow'in o.p)checkStage();nest();save();status();return}
     if(c=='named'){S.name=clean(o.name,20)||S.name;S.named=true;save();status();hush();say(`${S.name}! I love it.`,{secs:5});if(!S.toured){S.toured=true;save();setTimeout(()=>{hush();panel('home')},3200)}chirp([880,1175,1480]);if(prio<2)run((function*(){for(let i=0;i<4;i++)heart();yield*play(P,'done',2)})(),2);return}
@@ -453,4 +455,4 @@ function frame(t){
 function*calm(){label='resting quietly';P.set('idle');while(S.quiet){if(Music.on){yield*vibe(5);P.set('idle');continue}for(let t=0,e=rnd(3,6);t<e&&S.quiet;t+=dt){P.step(dt);yield}yield*play(P,'blink');P.set('idle')}}
 window.N=N;
 initArt().then(()=>{P=new Pen({x:W.w*.6,y:ground(),stage:S.stage,colour:S.colour,outfit:S.outfit});now=last=performance.now();for(const k in CARE)if(!(S.next[k]>Date.now()))due(k,Math.min(every(k),9e5));
-  post({t:'ready'});setTimeout(()=>{P.x=S.stage=='egg'?W.w*.5:W.w*.6;P.y=ground();if(S.own==null)creditPast();nest();status();if(S.presents)setTimeout(dropGift,S.shown?6e3:28e3);if(S.snow)Show.snow(SNOWFALL);if(!S.shown&&!hushed())setTimeout(()=>run(S.stage=='egg'&&!S.hatch?arrival():grand(S.named?'Ta-da! I can do that any time. It’s in my menu.':''),5),900);else if(S.stage=='egg')say('Something is inside… type or click to help it hatch!',{secs:15});else if(!S.named)askName();requestAnimationFrame(frame)},120);setInterval(status,6e4)});
+  post({t:'ready'});setTimeout(()=>{P.x=S.stage=='egg'?W.w*.5:W.w*.6;P.y=ground();if(S.own==null)creditPast();nest();status();if(S.presents)setTimeout(dropGift,S.shown?6e3:28e3);if(S.snow)Show.snow(snowRate());if(!S.shown&&!hushed())setTimeout(()=>run(S.stage=='egg'&&!S.hatch?arrival():grand(S.named?'Ta-da! I can do that any time. It’s in my menu.':''),5),900);else if(S.stage=='egg')say('Something is inside… type or click to help it hatch!',{secs:15});else if(!S.named)askName();requestAnimationFrame(frame)},120);setInterval(status,6e4)});

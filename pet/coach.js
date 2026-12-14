@@ -1,5 +1,5 @@
 // Getting you started, bringing you back, and closing the day.
-const WORKAPP=/^(Finder|Pip|Waddleback|Wadsworth|loginwindow|Dock|SystemUIServer)$/;
+const WORKAPP=/^(Finder|Windows Explorer|Pip|Waddleback|Penguino|loginwindow|Dock|SystemUIServer)$/;
 const workHours=()=>{const d=new Date,h=d.getHours();return(S.weekends||d.getDay()%6)&&h>=S.dayStart&&h<S.dayEnd};
 const findTodo=id=>S.todos.find(t=>t.id==id);
 // ---- 1. starting: one tiny step, two minutes, together ----
