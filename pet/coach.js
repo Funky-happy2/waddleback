@@ -49,7 +49,7 @@ function*board(){if(!riding()){aboard=false;return}const x=rideX();if(Math.abs(P
 function rideFrame(){const on=riding();if(!on){aboard=false;if(!floeEl.hidden){floeEl.hidden=flagEl.hidden=true}return}const x=rideX(),w=(mate?250:118)*S.size*(P.stage=='adult'?1.35:1),h=20*S.size,mid=mate?x-mateGap()/2:x;
   if(aboard){if(/focusing with|listening|typing along/.test(label)&&P.on==null&&!drag?.on){P.x=x;P.dir=1}else if(Math.abs(P.x-x)>30)aboard=false}
   floeEl.hidden=false;floeEl.style.width=w+'px';floeEl.style.height=h+'px';floeEl.style.transform=`translate(${mid-w/2}px,${ground()-h*.62}px)`;
-  const fw=38*S.size,fx0=W.w*.92+(P.stage=='adult'?66:46)*S.size;flagEl.hidden=false;flagEl.style.width=fw+'px';flagEl.style.transform=`translate(${Math.min(W.w-fw-4,fx0)}px,${ground()-63*S.size}px)`}
+  const fw=38*S.size,fx0=W.w*.92+(P.stage=='adult'?66:46)*S.size;flagEl.hidden=false;flagEl.style.width=fw+'px';flagEl.style.transform=`translate(${Math.min(W.w-fw-4,fx0)}px,${ground()-fw*ITEMS.flag[1]/ITEMS.flag[0]+1}px)`}
 // ---- 5. meetings that cannot be missed: polite first, then impossible to ignore ----
 const callEl=Object.assign(document.createElement('div'),{id:'call',hidden:true});document.body.append(callEl);
 let calling=null,callCv=null,callF=0,callT=0,callAgain={};const loudDone=new Set;

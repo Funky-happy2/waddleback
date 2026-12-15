@@ -7,7 +7,7 @@ function dropGift(){if(landed||!S.presents||P.stage=='egg')return;const side=P.x
 // Opened from the screen or from the panel.
 function openGift(){if(!S.presents||P.stage=='egg'||label=='opening a present')return;const left=PRIZES.filter(i=>!(S.own||[]).includes(i)),pool=left.filter(i=>i!='crown'||left.length==1||levelOf(S.xp).l>=10);S.presents--;
   const x=landed?.x??P.x,y=landed?.y??ground();landed=null;giftEl.hidden=true;const it=pool.length?pick(pool):null;S.pebbles+=it?2:12;if(it)S.own=[...(S.own||[]),it];else S.fish+=3;save();nest();hover();run(opening(it,x,y),4)}
-function*opening(it,x,y){label='opening a present';hush();Show.burst(x,y-20*S.size);chirp([660,880,1100,1320,1760],.06);if(P.on==null)face(P,x);
+function*opening(it,x,y){label='opening a present';hush();Show.burst(x,y-20*S.size);const box=picProp('presentOpen',26);box.at(x,y+2);setTimeout(()=>box.e.remove(),2600);chirp([660,880,1100,1320,1760],.06);if(P.on==null)face(P,x);
   const more=()=>S.presents&&[['Open another',openGift]],wear=it&&['Wear it',()=>{S.outfit=cleanOutfit({...S.outfit,[slotOf(it)]:it});dress();save();heart()}];
   if(it){say(`${/s$/.test(ITEM[it])?'':/^[AEIOU]/.test(ITEM[it])?'An ':'A '}${ITEM[it].toLowerCase()}!${/s$/.test(ITEM[it])?' For us!':''}`.replace(/^./,c=>c.toUpperCase()),{secs:40,buttons:[wear,...(more()||[['Later']])]});const b=$('bub'),i=new Image;i.onload=()=>{if(bub){b.prepend(i);bub.w=b.offsetWidth;bub.h=b.offsetHeight}};i.src=`art/p_${it}.webp`;i.style.cssText='display:block;height:62px;margin:2px auto 7px'}
   else say('12 pebbles and 3 fish! We own every outfit there is.',{secs:12,...(more()?{buttons:more()}:{})});

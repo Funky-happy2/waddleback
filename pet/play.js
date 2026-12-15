@@ -1,12 +1,10 @@
 // Toys and snow: things the penguin plays with, and things you can throw, pop and squash.
 const TK=2.5,TOYS=[],SOUND={ball:'bounce',wool:'wool',snow:'crunch',pebble:'tap'};
+// Where the round part sits in each picture: centre x, centre y, width.
+const TPIC={ball:[114,114,226],wool:[103,108,208],snow:[115,108,218],pebble:[108,36,200]};
 const TOY={ball:{r:20,b:.78,f:.5},wool:{r:15,b:.4,f:1.2},snow:{r:11,b:0,f:2.4},pebble:{r:8,b:.35,f:.22}};
-function paintToy(c,k,r){const n=Math.max(5,Math.round(r*2/TK))|1,m=n+2,g=c.getContext('2d');c.width=c.height=m;const q=n/2,at=(x,y)=>{const X=x+.5-m/2,Y=y+.5-m/2;return[X,Y,Math.hypot(X,Y)]};
-  for(let y=0;y<m;y++)for(let x=0;x<m;x++){const[X,Y,d]=at(x,y);if(d>q+.9)continue;let col='#1b2233';if(d<=q-.1){if(k=='ball'){const a=(Math.atan2(Y,X)+6.283)/1.0472|0;col=d<q*.24?'#fff8ec':['#ff9f43','#fff8ec','#6db3d6','#fff8ec','#e2695a','#fff8ec'][a%6]}
-      else if(k=='wool'){const s=((X*.8+Y*.6)+(X*Y>0?1.2:0))%3.2;col=Math.abs(s)<1?'#c9566b':'#e58fa6';if(Math.abs((X-Y)*.7)%4<.9&&d<q*.8)col='#f3b3c3'}
-      else if(k=='snow')col=X+Y>q*.75?'#cfe4ef':X+Y>q*.25?'#e6f3fa':'#ffffff';
-      else col=X+Y>1?'#6a9fc4':X+Y<-1.5?'#d6f0fa':'#8fc3e0'}
-    g.fillStyle=col;g.fillRect(x,y,1,1)}return m*TK}
+function paintToy(c,k,r){const[cx,cy,D]=TPIC[k],[w,h]=ITEMS[k],side=2*Math.ceil(Math.max(cx,w-cx,cy,h-cy));
+  paintItem(c,k,(g,i)=>g.drawImage(i,side/2-cx,side/2-cy),[side,side]);return side/D*2*r}
 class Toy{
   constructor(k,x,y,o={}){Object.assign(this,{k,x,y,vx:0,vy:0,a:0,r:TOY[k].r*S.size,still:0,born:now,life:0,grow:0},o);this.cv=document.createElement('canvas');this.cv.className='toy';this.cv.title={ball:'Throw me',soccer:'Drag and throw',hoop:'Drag and throw',bowl:'Drag and throw',wool:'Roll me',snow:'Throw me at the penguin',pebble:'A pebble'}[k];this.size();document.body.insertBefore(this.cv,$('egg'));TOYS.push(this)}
   size(){this.px=paintToy(this.cv,this.k,this.r/S.size)*S.size;this.cv.style.width=this.px+'px';this._r=this.r}
@@ -62,14 +60,14 @@ function*snowPile(){label='jumping in the snow';yield*floorFirst();const big=P.s
   finally{P.sink=0;Show.snow(S.snow?snowRate():0)}}
 // A small picture that follows the penguin about: a sled or a shovel.
 function prop(w,h,paint){const e=document.createElement('canvas');e.className='toy';e.width=w;e.height=h;const g=e.getContext('2d');paint((x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)});const k=TK*S.size;e.style.cssText=`width:${w*k}px;pointer-events:none`;document.body.insertBefore(e,$('bub'));return{e,w:w*k,h:h*k,at(x,y,d=1){e.style.transform=`translate(${(x-w*k/2).toFixed(1)}px,${(y-h*k).toFixed(1)}px) scaleX(${d})`}}}
-function*sledge(){label='sledging';yield*floorFirst();const far=P.x>W.w/2?-1:1,s=prop(P.stage=='adult'?44:34,11,r=>{const w=P.stage=='adult'?44:34;r(0,1,w-4,4,'#1b2233');r(1,2,w-6,2,'#d9573f');r(w-5,0,4,3,'#1b2233');for(const x of[6,w-13]){r(x,5,3,4,'#1b2233')}r(1,8,w-3,3,'#1b2233');r(2,9,w-5,1,'#d3a878');r(w-3,5,3,4,'#1b2233')}),top=()=>ground()-s.h*.55;
+function*sledge(){label='sledging';yield*floorFirst();const far=P.x>W.w/2?-1:1,s=picProp('sled',P.stage=='adult'?42:33),top=()=>ground()-s.h*.8;
   try{Show.snow(90);s.at(P.x+far*P.half*1.5,ground()+2,far);yield*play(P,'greet');say('Hold my fish!',{secs:1.6});yield*leap(P.x+far*P.half*1.5,60*S.size,.4);prio=4;P.dir=far;P.set('slide');let v=760*S.size,bump=0;
-    while(v>30){const lo=s.w*.6;P.x+=P.dir*v*dt;v-=(v>250?130:210)*dt;if(P.x<lo||P.x>W.w-lo){P.x=clamp(P.x,lo,W.w-lo);P.dir*=-1;v*=.6;Show.crash(P.x,50*S.size,320);Show.puff(P.x,ground()-20,26,260);Soft.play('pouf',{x:P.x})}bump=Math.max(0,bump-dt*3);if(v>200&&Math.random()<dt*1.6)bump=1;P.y=top()-Math.sin(bump*3.1416)*16;s.at(P.x,P.y+s.h*.55+2,P.dir);Show.dig(P.x+P.dir*s.w*.5,ground()-3,12,P.dir*v*.5);if(Math.random()<dt*v*.07)Show.puff(P.x-P.dir*s.w*.5,ground()-5,3,90+v*.22);if(v>90)Soft.play('roll',{x:P.x,gap:160,v:.5});P.step(dt*(.4+v/500));yield}
+    while(v>30){const lo=s.w*.6;P.x+=P.dir*v*dt;v-=(v>250?130:210)*dt;if(P.x<lo||P.x>W.w-lo){P.x=clamp(P.x,lo,W.w-lo);P.dir*=-1;v*=.6;Show.crash(P.x,50*S.size,320);Show.puff(P.x,ground()-20,26,260);Soft.play('pouf',{x:P.x})}bump=Math.max(0,bump-dt*3);if(v>200&&Math.random()<dt*1.6)bump=1;P.y=top()-Math.sin(bump*3.1416)*16;s.at(P.x,P.y+s.h*.8+2,P.dir);Show.dig(P.x+P.dir*s.w*.5,ground()-3,12,P.dir*v*.5);if(Math.random()<dt*v*.07)Show.puff(P.x-P.dir*s.w*.5,ground()-5,3,90+v*.22);if(v>90)Soft.play('roll',{x:P.x,gap:160,v:.5});P.step(dt*(.4+v/500));yield}
     P.y=ground();prio=1;say(pick(['Who needs a car?','I was in complete control.','Wheee! Once more?']),{secs:3});yield*play(P,'done',2)}
   finally{s.e.remove();Show.snow(S.snow?snowRate():0)}}
-function*shovel(){label='shovelling the snow';yield*floorFirst();const d=P.x>W.w/2?-1:1,t=prop(30,32,r=>{for(let i=0;i<22;i++)r(1+i*.7|0,i,4,3,'#1b2233');for(let i=1;i<22;i++)r(2+i*.7|0,i,2,2,'#d3a878');r(14,19,13,12,'#1b2233');r(15,20,11,10,'#8fa9bf');r(15,20,3,10,'#c5d7e4');r(26,28,3,3,'#1b2233')});let got=0,on=false;
+function*shovel(){label='shovelling the snow';yield*floorFirst();const d=P.x>W.w/2?-1:1,t=picProp('shovel',28);let got=0,on=false;
   try{say('First, we need snow.',{secs:2.5});Show.snow(200);P.set('thinking');for(let k=0;k<4;k+=dt){Show.cover(8*k/4);P.step(dt);yield}Show.snow(16);t.e.hidden=false;const a=P.x,to=clamp(a+d*Math.max(330,W.w*.34),140,W.w-140);face(P,to);P.set('waddle');
-    while(Math.abs(P.x-to)>4){const v=105*S.size;P.x+=d*Math.min(v*dt,Math.abs(P.x-to));const hx=P.x+d*(P.half*.95+8*S.size);got=Show.plow(hx,d,got);t.at(hx,ground()+2-Math.abs(Math.sin(now/170))*4,d);Soft.play('crunch',{x:hx,gap:260,v:.7});P.step(dt);yield}
+    while(Math.abs(P.x-to)>4){const v=105*S.size;P.x+=d*Math.min(v*dt,Math.abs(P.x-to));const hx=P.x+d*(P.half*.95+8*S.size);got=Show.plow(hx,d,got);t.at(hx,ground()+2-Math.abs(Math.sin(now/170))*4,-d);Soft.play('crunch',{x:hx,gap:260,v:.7});P.step(dt);yield}
     t.e.hidden=true;on=true;const X=P.x+d*(P.half+85*S.size);yield*play(P,'done');say('All clear! And now…',{secs:1.8});yield*wait(.9);yield*plunge(X,100*S.size,430,120*S.size);P.sink=0;yield*play(P,'blink');say('I regret nothing.',{secs:2.5});yield*play(P,'done')}
   finally{P.sink=0;t.e.remove();Show.snow(S.snow?snowRate():0)}}
 function*buildSnowman(){label='building a snowman';yield*floorFirst();const old=document.querySelector('.snowy');if(old)old._t.forEach(t=>splat(t));const dir=P.x>W.w*.55?-1:1,big=P.stage=='adult'?1.3:1,X=clamp(P.x+dir*(330*S.size+P.half),120,W.w-120),parts=[];let done=false;

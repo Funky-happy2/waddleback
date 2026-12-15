@@ -32,9 +32,11 @@ function scene(g,i){const[,k]=PLACES[i]||PLACES[0];let s=i*7919+13;const rnd=()=
   if(k=='blossom'){hill('#a9cf8f',80,6,.04);for(const[x,h]of[[28,38],[132,44]]){R('#7a5744',x,82-h,4,h);for(let j=0;j<22;j++)R(j%3?'#f6a9c0':'#fbd0dc',x-15+rnd()*28,74-h+rnd()*20,9,7)}for(let j=0;j<18;j++)R('#f6a9c0',rnd()*158,30+rnd()*66,2,2)}
 }
 // The igloo: 12 blocks, one for each finished focus session.
-function drawIgloo(c,n){const g=c.getContext('2d'),w=c.width=72,h=c.height=42,R=33,cx=36,by=40,rows=[[4,10],[4,10],[3,8],[1,9]];g.clearRect(0,0,w,h);const id=[];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x-cx+.5,dy=by-y-.5;id.push(-1);if(dy<0||dx*dx+dy*dy*1.12>R*R)continue;if(Math.abs(dx)<8&&dy<15&&(dy<9||dx*dx+(dy-9)**2<64)){id[id.length-1]=-2;continue}
-    let r=0,b=0,base=0;while(r<3&&dy>=b+rows[r][1]){b+=rows[r][1];base+=rows[r][0];r++}const half=Math.sqrt(Math.max(1,R*R-dy*dy*1.12)),k=rows[r][0],q=Math.min(k-1,Math.floor((dx/half+1)/2*k+(r%2&&k==3?.0:0)));if(base+q<n)id[id.length-1]=base+q}
-  const at=(x,y)=>x<0||y<0||x>=w||y>=h?-1:id[y*w+x];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=at(x,y);if(v==-1)continue;if(v==-2){if(n>4){g.fillStyle=n>=12?'#ffcf6b':'#24304a';g.fillRect(x,y,1,1)}continue}
-    const N=[at(x-1,y),at(x+1,y),at(x,y-1),at(x,y+1)];g.fillStyle=N.some(q=>q<0)?'#1b2233':at(x+1,y)!=v||at(x,y+1)!=v?'#8fc4dd':at(x,y-1)!=v||at(x-1,y)!=v?'#ffffff':'#d9f0f9';g.fillRect(x,y,1,1)}}
+// One picture for each block laid, bottom bricks first. The door lights when it is finished.
+function drawIgloo(c,n){if(n)paintItem(c,'igloo'+Math.min(n,12))}
+// The new brick falls into its place.
+function dropBrick(){const ig=$('igloo'),k=(S.blocks-1)%12+1;if(ig.hidden)return;const b=document.createElement('canvas');b.className='toy';b.style.cssText=`width:${ig.style.width};pointer-events:none;transform:${ig.style.transform};transform-origin:0 0;height:auto`;
+  paintItem(b,'igloo'+k,(g,i)=>{g.drawImage(i,0,0);if(k>1){g.globalCompositeOperation='destination-out';g.drawImage(itemImg('igloo'+(k-1)),0,0);g.globalCompositeOperation='source-over'}});
+  if(k>1)paintItem(ig,'igloo'+(k-1));else ig.getContext('2d').clearRect(0,0,ig.width,ig.height);document.body.insertBefore(b,$('nest'));
+  const done=()=>{if(!b.isConnected)return;b.remove();ig._k=0;nest();Soft.play('tap',{x:iglooHome()});Show.puff(iglooHome(),ground()-8,8,90)};
+  b.animate([{translate:'0 -110px',opacity:0},{opacity:1,offset:.2},{translate:'0 0',opacity:1}],{duration:750,easing:'ease-in'}).onfinish=done;setTimeout(done,1500)}

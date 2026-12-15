@@ -13,7 +13,7 @@ const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:''
   mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{},typing:true,workFirst:true,checkMin:45,doing:null,playUntil:0,half:'',hopOff:'',dueTold:{},moved:false};
 const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();if(!S.moved){S.moved=true;if(S.stretchMin==60)S.stretchMin=45}S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>post({t:'save',s:S}),150)};
-const W={w:1440,h:900,top:25,ground:900},M={x:-99,y:-99,v:0},I={idle:0};let wins=[],full=false,mic=false;
+const W={w:1440,h:900,top:25,ground:900},M={x:-99,y:-99,v:0},I={idle:0};let wins=[],full=false,mic=false,peekUntil=0;
 const FPS={typing:0,study:2.5,listen:6,dance:9,idle:4,blink:13,waddle:11,slide:11,fallAsleep:4,sleep:2.6,wake:6,slideStart:15,fall:12,land:10,pickedUp:8,peek:5,chase:14,petted:8,stretch:2.6,drink:3.2,focus:2.5,reminder:9,thinking:4,done:9,error:6,findPebble:5.5,givePebble:5,receivePebble:5.5,buildNest:4.5,greet:7,huddle:4,hatch:5,growUp:5};
 const hushed=()=>S.quiet||full||(mic&&S.quietCalls);
 // ---- sound: tiny synthesised chirps ----
@@ -98,6 +98,12 @@ function say(text,{secs=5,buttons=null,who=null,keep=false}={}){
   if(buttons){const r=document.createElement('div');r.className='b';for(const[t,fn]of buttons){const e=document.createElement('button');e.textContent=t;e.onclick=ev=>{ev.stopPropagation();hush();fn?.()};r.append(e)}b.append(r)}
   b.hidden=false;sized()}
 const hush=()=>{$('bub').hidden=true;bub=null};
+// Control-Option-S: wherever it is, the penguin comes to the mouse.
+function showMe(){peekUntil=now+6e4;if(full){full=false;nest()}if(label=='being carried'||game)return;
+  const x=clamp(M.x<0?W.w/2:M.x,60,W.w-60);
+  run((function*(){label='coming over';if(P.x<0||P.x>W.w){P.x=x<W.w/2?-P.half*.2:W.w+P.half*.2;P.y=ground()}if(P.on!=null){P.vy=-240;yield*drop(0);prio=4}P.cv.style.visibility='';P.big=1;
+    Show.ring(x,ground()-6,P.tall*1.4,'#ffd35c',1);yield*walk(P,x,Math.max(260,Math.abs(x-P.x)*1.6),'chase');Show.ring(P.x,ground()-6,P.tall,'#ffd35c',.8);chirp([660,990,1320],.05);
+    say(P.stage=='egg'?'I am right here!':pick(['Here I am!','You called?','Right here!']),{secs:2.5});yield*play(P,'greet',2)})(),4)}
 const you=()=>S.you?', '+S.you:'';
 // ---- timers ----
 const T={focus:'',end:0,left:0,rest:false,mins:25,pom:0,long:false,paused:false,flow:false,brk:5,slips:0,work:''};let ai='',aiAt=0,ai2=false,pending=[];
@@ -140,13 +146,13 @@ let rocksUntil=0;const rocksOut=s=>{rocksUntil=now+s*1e3;nest()},rocksOn=()=>S.r
 function*getPebble(why){if(S.rocks!='never')rocksOut(40);prio=2;label='collecting a pebble';if(why)say(why,{secs:5});yield*play(P,'findPebble');chirp([990,1320]);
   if(P.on!=null){P.vy=-240;yield*drop(0);prio=2}
   const off=(P.stage=='adult'?50:68)*S.size;label='building the nest';yield*walk(P,nestHome()-off,105);P.dir=1;yield;nestHide=true;yield*play(P,'buildNest');nestHide=false;S.pebbles++;save();if(S.rocks!='never')rocksOut(6);fx('+1',nestHome()-8,ground()-44);yield*wait(.4)}
-let nestHide=false;function nest(){decor();const n=$('nest'),big=S.pebbles>=8;const ig=$('igloo'),k=S.blocks?(S.blocks-1)%12+1:0,iw=210*S.size;ig.hidden=!S.home||!k||S.stowed.includes('igloo')||!$('floes').hidden||full||P.stage=='egg';if(ig._k!=k){ig._k=k;drawIgloo(ig,k)}ig.style.width=iw+'px';ig.style.transform=`translate(${iglooHome()-iw/2}px,${ground()-iw*42/72+3-(lift.iglooX||0)}px)`;
+let nestHide=false;function nest(){decor();const n=$('nest'),big=S.pebbles>=8;const ig=$('igloo'),k=S.blocks?(S.blocks-1)%12+1:0,iw=170*S.size;ig.hidden=!S.home||!k||S.stowed.includes('igloo')||!$('floes').hidden||full||P.stage=='egg';if(ig._k!=k){ig._k=k;drawIgloo(ig,k)}ig.style.width=iw+'px';ig.style.transform=`translate(${iglooHome()-iw/2}px,${ground()-iw*ITEMS.igloo12[1]/ITEMS.igloo12[0]+3-(lift.iglooX||0)}px)`;
   n.hidden=!S.home||!rocksOn()||nestHide||!$('floes').hidden||!S.pebbles||P.stage=='egg'||full;n.src=`art/p_${big?'nestBig':'nestSmall'}.webp`;const w=(big?92:62)*S.size;n.style.width=w+'px';n.style.transform=`translate(${nestHome()-w/2}px,${ground()-w*.46-(lift.nestX||0)}px)`;n._w=w}
 function flowDone(){const m=Math.floor(spent()/6e4);T.paused=false;T.mins=Math.max(1,m);T.focus='done';keepMark();status();queue('focus',focusDone)}
 function*focusDone(){const had=(S.log[dayKey()]||{}).focus||0,w=T.work,pal=mate&&!mate.leaving&&{id:mate.pal,who:mate.who};logWork(T.mins);if(pal){mateOff();queue('with',()=>howDidItGo(pal.id,pal.who))}if(!T.flow)T.pom++;T.long=!T.flow&&T.pom%S.rounds==0;T.brk=T.flow?clamp(Math.round(T.mins/5),3,20):T.long?S.longMin:S.breakMin;T.focus='break';T.end=now+T.brk*6e4;S.sessions++;bump('focus',T.mins);gain(T.mins);if(S.guard.on&&!T.slips&&T.mins>=15)bump('clean');bump('rest');due('rest');earn(3);status();chirp([660,880,1100,1320]);yield*play(P,'done',2);working='';say(`You did it${you()}!\n${T.long?`${S.rounds} rounds done. Rest for ${S.longMin} min.`:T.flow?`${mins(T.mins)} of focus. Rest for ${T.brk} min.`:`Round ${T.pom%S.rounds} of ${S.rounds}. Rest for ${S.breakMin} min.`}${S.guard.on&&!T.slips&&T.mins>=15?' No distractions!':''}`,{secs:6});yield*layBlock();
   if(S.focusGoal&&had<S.focusGoal&&had+T.mins>=S.focusGoal){const m=`${mins(S.focusGoal)} of focus today. That's your goal${you()}!`;if(S.party&&!hushed()){yield*grand(m);return}say(m,{secs:7});chirp([660,880,1100,1320,1760]);for(let i=0;i<6;i++)heart();yield*play(P,'done',2)}
   const t=!pal&&todo().find(t=>t.id==w);if(t)say(`Did you finish this?\n${t.t}`,{secs:60,buttons:[['Yes!',()=>{T.work='';tick(t.id)}],['Not yet',()=>{if(S.mark)say('Want to leave yourself a note for next time?',{secs:30,buttons:[['Leave a note',()=>panel('note')],['No need']]})}]]})}
-function*layBlock(){if(S.stowed.includes('igloo')&&S.blocks%12!=11){S.blocks++;save();return}prio=2;label='building the igloo';if(P.on!=null){P.vy=-240;yield*drop(0);prio=2}yield*walk(P,iglooHome()-118*S.size,105);P.dir=1;yield;yield*play(P,'buildNest');S.blocks++;save();nest();puff();chirp([520,780]);fx('+1',iglooHome()-8,ground()-70);if(S.blocks%12==0){if(S.party&&!hushed()){yield*grand('Our igloo is finished! Come in, come in.');return}say('Our igloo is finished! Come in, come in.',{secs:8});chirp([660,880,1100,1320]);for(let i=0;i<5;i++)heart();yield*play(P,'done',3)}yield*wait(.4)}
+function*layBlock(){if(S.stowed.includes('igloo')&&S.blocks%12!=11){S.blocks++;save();return}prio=2;label='building the igloo';if(P.on!=null){P.vy=-240;yield*drop(0);prio=2}yield*walk(P,iglooHome()-118*S.size,105);P.dir=1;yield;yield*play(P,'buildNest');S.blocks++;save();nest();dropBrick();puff();chirp([520,780]);fx('+1',iglooHome()-8,ground()-70);if(S.blocks%12==0){if(S.party&&!hushed()){yield*grand('Our igloo is finished! Come in, come in.');return}say('Our igloo is finished! Come in, come in.',{secs:8});chirp([660,880,1100,1320]);for(let i=0;i<5;i++)heart();yield*play(P,'done',3)}yield*wait(.4)}
 const iglooHome=()=>clamp(S.iglooX*W.w,110*S.size,W.w-110*S.size);
 function*breakDone(){const r=T.rest;T.rest=false;T.focus='';status();if(r){label='welcoming you back';careDone('rest');say(`Break's over${you()}!\nFeeling fresh?`,{secs:60,buttons:[['Much better',()=>heart()],[`${S.restLen} more`,startRest]]});chirp([660,880,1100]);yield*play(P,'greet',2);return}label='reminding you';if(S.autoNext&&!T.long&&!T.flow&&I.idle<60&&!live()){startFocus();say(`Round ${T.pom%S.rounds+1} of ${S.rounds}. Here we go!`,{secs:6,buttons:[['Wait',pauseTimer]]});chirp([660,880]);yield*play(P,'done');return}
   const keep=T.pom;if(T.long)T.pom=0;say(T.long?'Long break over\nReady for a new set?':'Break is over\nAnother round?',{secs:60,buttons:[['Start',startFocus],['Not now',()=>{if(T.pom==keep)T.pom=0}]]});chirp();yield*play(P,'reminder',2)}
@@ -328,7 +334,7 @@ function*petted(){label='enjoying that';if(!((S.log[dayKey()]||{}).pet))bump('pe
 const uid=()=>crypto.randomUUID().slice(0,8);
 const N={
   screen(o){const moved=W.w!=o.w||W.ground!=o.ground;Object.assign(W,o);if(P&&moved){P.x=clamp(P.x,40,W.w-40);if(P.on==null&&!drag&&label!='falling')P.y=ground();nest()}},
-  wins(a,f){const old=wins.find(w=>w[0]==P.on);wins=a;const was=full;full=f;if(was!=full)nest();
+  wins(a,f){const old=wins.find(w=>w[0]==P.on);wins=a;const was=full;full=f&&now>peekUntil;if(was!=full)nest();
     if(old&&P.on!=null&&prio<4&&!drag){const w=wins.find(w=>w[0]==P.on);if(w){P.x+=w[1]-old[1];P.y=w[2];if(!usable(w)||!topAt(w,clamp(P.x,w[1]+15,w[1]+w[3]-15)))run(fallNow(),4)}else run(fallNow(),4)}},
   mic(v){const c=mic!=v;mic=v;if(c&&wantMusic)syncMusic()},
   bag(n){bagN=n;if(P&&label!='fetching your mail')dress()},
@@ -352,6 +358,7 @@ const N={
     if(c=='show')return P.stage=='egg'?0:run(grand(),5);
     if(c=='snowAmount'){S.snowAmount=clamp(+o.v||1,.2,2.5);S.snow=true;Show.snow(snowRate());Show.gust(320*S.snowAmount);save();return}
     if(c=='snow'){S.snow=!S.snow;Show.snow(S.snow?snowRate():0);if(S.snow)Show.gust(320*S.snowAmount);if(prio<2&&!hushed()&&P.stage!='egg')say(S.snow?'Snow!':'Okay, no more snow.',{secs:2.5});save();return}
+    if(c=='showme')return showMe();
     if(c=='openGift')return openGift();
     if(c=='rewards'||c=='mail'){if(P.stage=='egg')return;hush();return panel(c)}
     if(c=='buy')return buy(o.id);
