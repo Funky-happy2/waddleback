@@ -103,7 +103,7 @@ const duelWho=v=>({pal:String(v.pal||'').slice(0,40),name:clean(v.name,20)||'Fri
 const duelName=d=>FROM(d);
 function duelTidy(){const t=Date.now();for(const[c,d]of Object.entries(S.duels))if(!d||t-d.at>DUEL_DAYS*864e5)delete S.duels[c]}
 // Their penguin walks in and stands at the edge, away from the goal, while you play.
-function*oppIn(d){const side=farSide();oppGone();opp=new Pen({x:side>0?-90:W.w+90,y:ground(),stage:d.stage,colour:d.colour,outfit:d.outfit});opp.busy=true;const o=opp,x=side>0?70*S.size+o.half:W.w-70*S.size-o.half;
+function*oppIn(d){const side=farSide();oppGone();opp=new Pen({x:side>0?-90:W.w+90,y:ground(),stage:d.stage,colour:d.colour,outfit:d.outfit});if(d.pico)opp.draw=picoDraw;opp.busy=true;const o=opp,x=side>0?70*S.size+o.half:W.w-70*S.size-o.half;
   yield*walk(o,x,170);o.dir=side>0?1:-1;if(opp===o){o.busy=false;o.set('idle')}}
 // A new challenge to a friend: you play first.
 function duelStart(k,v){if(P.stage=='egg'||!RULES[k]||!DUEL_GAMES.includes(k))return;const w=duelWho(v);if(!w.pal)return;hush();run(playGame(k,{c:duelId(),...w,who:duelName(w),g:k,st:'new',mine:null,theirs:null,at:Date.now()}),3)}
@@ -113,14 +113,14 @@ function*duelEnd(k,d,out){const n=out.n|0;prio=2;
     S.duels[d.c]={...d,st:'sent',mine:n,at:Date.now()};S.tot.games=(S.tot.games||0)+1;save();duelMail(d.pal,{s:'ask',g:k,c:d.c,n});
     say(`You got ${UNIT[k](n)}. I’m telling ${d.who}.\nThey can play when they next open Penguino.`,{secs:9,buttons:[['Okay']]});yield*play(P,'done',2);P.set('idle');while(bub){P.step(dt);yield}return}
   // I played second: send my score and show the result
-  delete S.duels[d.c];duelMail(d.pal,{s:'done',c:d.c,n});S.tot.games=(S.tot.games||0)+1;yield*duelResult(d,n,d.theirs,true)}
+  delete S.duels[d.c];if(!d.pico)duelMail(d.pal,{s:'done',c:d.c,n});S.tot.games=(S.tot.games||0)+1;yield*duelResult(d,n,d.theirs,true)}
 function*duelResult(d,mine,theirs,here){const r=S.vs[d.pal]||={w:0,l:0,d:0};r[mine>theirs?'w':mine<theirs?'l':'d']++;save();
-  const win=mine>theirs,tie=mine==theirs,tot=r.w+r.l+r.d,rematch=()=>setTimeout(()=>run(playGame(d.g,{c:duelId(),pal:d.pal,name:d.name,from:d.from,colour:d.colour,outfit:d.outfit,stage:d.stage,who:d.who,g:d.g,st:'new',mine:null,theirs:null,at:Date.now()}),3));
-  const text=`${tie?`A draw! ${UNIT[d.g](mine)} each.`:win?`You beat ${d.who}! ${UNIT[d.g](mine)} to ${UNIT[d.g](theirs)}.`:`${d.who} wins. ${UNIT[d.g](theirs)} to ${UNIT[d.g](mine)}.`}${tot>1?`\nSo far: you ${r.w}, ${clean(d.name,20)} ${r.l}${r.d?`, draws ${r.d}`:''}.`:''}`;
+  const win=mine>theirs,tie=mine==theirs,extra=d.pico?picoPrize(win):'',tot=r.w+r.l+r.d,rematch=()=>setTimeout(()=>run(playGame(d.g,{c:duelId(),pal:d.pal,name:d.name,from:d.from,colour:d.colour,outfit:d.outfit,stage:d.stage,who:d.who,g:d.g,st:'new',mine:null,theirs:null,at:Date.now()}),3));
+  const text=`${tie?`A draw! ${UNIT[d.g](mine)} each.`:win?`You beat ${d.who}! ${UNIT[d.g](mine)} to ${UNIT[d.g](theirs)}.`:`${d.who} wins. ${UNIT[d.g](theirs)} to ${UNIT[d.g](mine)}.`}${tot>1?`\nSo far: you ${r.w}, ${clean(d.name,20)} ${r.l}${r.d?`, draws ${r.d}`:''}.`:''}${extra}`;
   label='playing with '+d.name;try{if(win)chirp([660,880,1100,1320]);if(opp)yield*play(opp,win?'greet':'done',2);
-    if(here){say(text,{secs:14,buttons:[['Play again',rematch],['Done']]});yield*play(P,win?'done':tie?'greet':'petted',2);P.set('idle');while(bub){P.step(dt);opp&&!opp.busy&&opp.step(dt);yield}
+    if(here){say(text,{secs:14,buttons:[['Play again',d.pico?()=>setTimeout(()=>picoStart(d.g)):rematch],['Done']]});yield*play(P,win?'done':tie?'greet':'petted',2);P.set('idle');while(bub){P.step(dt);opp&&!opp.busy&&opp.step(dt);yield}
       if(opp){const o=opp,side=farSide();o.busy=true;yield*walk(o,side>0?-100:W.w+100,170)}}
-    else yield*ask2('bringing news',win?'done':'greet',text,[['Play again',rematch],['Okay']],1)}finally{oppGone()}}
+    else yield*ask2('bringing news',win?'done':'greet',text,[['Play again',d.pico?()=>setTimeout(()=>picoStart(d.g)):rematch],['Okay']],1)}finally{oppGone()}}
 // Somebody invited me: their penguin tells me the score to beat.
 function*duelOffer(c){const d=S.duels[c];if(!d||d.st!='invite')return;label=`${d.name} wants to play`;
   yield*ask2('bringing a challenge','reminder',`${d.who} played ${GAMES[d.g].toLowerCase()} and got ${UNIT[d.g](d.theirs)}.\nWant to try?`,[['Play',()=>setTimeout(()=>{hush();run(playGame(d.g,d),3)})],['No thanks',()=>{delete S.duels[c];save();duelMail(d.pal,{s:'no',c})}],['Later']],1)}

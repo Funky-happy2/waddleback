@@ -33,7 +33,7 @@ function*snooze(stop,first=rnd(9,22)){yield*play(P,'fallAsleep');P.set('sleep');
     const trip=d[0]=='made'&&S.trips.find(x=>!tripState(x).done);say(`${trip?`I dreamt we made it!\n${trip.goal}`:d[2]}${fresh&&!trip?`\nNew dream, ${Object.keys(S.dreams).length} of ${DREAMS.length}`:''}`,{secs:7});yield*play(P,'stretch')}finally{dreamOff()}}
 function*nap(){label='having a nap';say('Just five minutes…',{secs:2});const end=now+rnd(26,36)*1e3;yield*snooze(()=>now>end||pending.length||T.focus,3)}
 // ---- small guests ----
-const REGULARS=[['Nub','sky','',''],['Pico','mint','beanie',''],['Dot','rose','flower',''],['Figgy','cocoa','','bowtie'],['Wisp','snow','',''],['Bramble','lavender','bucket',''],['Tuck','classic','cap',''],['Minnow','midnight','','scarfRed']];
+const REGULARS=[['Nub','sky','',''],['Sunny','mint','beanie',''],['Dot','rose','flower',''],['Figgy','cocoa','','bowtie'],['Wisp','snow','',''],['Bramble','lavender','bucket',''],['Tuck','classic','cap',''],['Minnow','midnight','','scarfRed']];
 const VIS=[];
 class Mini extends Pen{constructor(r,o){super({stage:'chick',colour:r[1],outfit:cleanOutfit({head:r[2],neck:r[3],glasses:'',back:''}),big:P.stage=='chick'?.6:.74,...o});this.name=r[0];this.to=null;this.v=0;this.sp=110}
   // Every frame: go where you were told, jump when told, otherwise do what you were doing.

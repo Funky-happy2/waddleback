@@ -43,11 +43,15 @@ const nextStep=t=>(t?.sub||[]).find(s=>!s.done);
 
 // ---- the day on a clock: your things in the free time between meetings, with short breaks ----
 const LENGTHS=[15,25,45,60,90];
-function layDay(list,events,from,end){const ceil=t=>Math.ceil(t/3e5)*3e5,busy=(events||[]).filter(e=>!e.all&&e.end>from).sort((a,b)=>a.start-b.start);let t=ceil(from);
-  return list.map(b=>{const len=b.m*6e4;for(const e of busy)if(t<e.end&&t+len>e.start)t=ceil(e.end);const x={...b,from:t,to:t+len,late:t+len>end};t+=len+(b.m>=45?10:5)*6e4;return x})}
+function layDay(list,events,from,end){const ceil=t=>Math.ceil(t/3e5)*3e5,set=list.filter(b=>b.at).map(b=>({...b,from:b.at,to:b.at+b.m*6e4,late:false})),
+  busy=[...(events||[]).filter(e=>!e.all),...set.map(b=>({start:b.from,end:b.to}))].filter(e=>e.end>from).sort((a,b)=>a.start-b.start);let t=ceil(from);
+  const free=list.filter(b=>!b.at).map(b=>{const len=b.m*6e4;for(const e of busy)if(t<e.end&&t+len>e.start)t=ceil(e.end);const x={...b,from:t,to:t+len,late:t+len>end};t+=len+(b.m>=45?10:5)*6e4;return x});
+  return[...set,...free].sort((a,b)=>a.from-b.from)}
+const atToday=t=>t.at&&dayKey(t.at)==dayKey()?t.at:0;
 function dayList(S,busy){const pl=planOf(S,busy),out=[],live=(S.todos||[]).filter(liveTodo);
   const rank=t=>t.id==S.first?0:pl[t.id]?1:2;
-  for(const t of[...live].sort((a,b)=>rank(a)-rank(b)||(a.due||'9').localeCompare(b.due||'9'))){const x=pl[t.id];if(x&&!x.today)continue;
+  for(const t of live.filter(atToday))out.push({id:t.id,m:t.est||25,at:t.at});
+  for(const t of[...live.filter(t=>!atToday(t))].sort((a,b)=>rank(a)-rank(b)||(a.due||'9').localeCompare(b.due||'9'))){const x=pl[t.id];if(x&&!x.today)continue;
     let left=x?x.today:t.est?Math.min(t.est,60):25;while(left>0&&out.length<10){const m=left>60?50:LENGTHS.find(l=>l>=left)||60;out.push({id:t.id,m});left-=m}}
   const tr=(S.trips||[]).find(t=>t.stops.some(s=>!s.done)),st=tr&&tr.stops.find(s=>!s.done);
   if(st&&out.length<10&&!live.some(t=>t.stop==st.id))out.push({trip:tr.id,stop:st.id,t:st.t,m:25});

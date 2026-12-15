@@ -281,16 +281,20 @@ const TASTE={
   *cake(){Show.confetti(P.x,P.y-P.tall*.7,70);Show.ring(P.x,P.y-P.tall*.4,200*S.size,'#ffd35c');chirp([784,988,1175,1568],.06);yield*munch(2.4,'done',.25,()=>heart())}};
 // ---- the day plan: made on request, then the penguin calls each block when its time comes ----
 function scheduleDay(o){
-  if(o.do=='add'){const t=clean(o.s,200),m=clamp(+o.m||25,5,180);if(!t)return;const n={id:uid(),t,done:false,est:m};S.todos.push(n);did('todo');heart();if(!daySched(S)){save();status();return}o={do:'push',id:n.id,m}}
+  const clock=v=>{const[h,m]=String(v||'').split(':').map(Number);return v&&h>=0&&m>=0?new Date().setHours(h,m,0,0):0};
+  if(o.do=='add'){const t=clean(o.s,200),m=clamp(+o.m||25,5,180);if(!t)return;const n={id:uid(),t,done:false,est:m},at=clock(o.at);if(at)n.at=at;S.todos.push(n);did('todo');heart();if(!daySched(S)&&!at){save();status();return}o={do:'push',id:n.id,m,at}}
   let l=daySched(S)||[];const cl=Date.now(),end=Math.max(new Date().setHours(S.dayEnd||18,0,0,0),cl+36e5);
   if(o.do=='clear'){S.sched=null;save();return}
   if(o.do=='make')l=dayList(S,busy);
-  else if(o.do=='push')l=[...l,{id:o.id,m:o.m}];
+  else if(o.do=='push')l=[...l,{id:o.id,m:o.m,...(o.at?{at:o.at}:{})}];
   else{const i=l.findIndex(b=>b.k==o.k);if(i<0)return;
     if(o.do=='drop')l.splice(i,1);
     if(o.do=='len')l[i]={...l[i],m:clamp(+o.m||25,5,180)};
-    if(o.do=='up'&&i>0)[l[i-1],l[i]]=[l[i],l[i-1]];
-    if(o.do=='down'&&i<l.length-1)[l[i+1],l[i]]=[l[i],l[i+1]]}
+    const todo=S.todos.find(t=>t.id==l[i].id),pin=at=>{l[i]={...l[i],at};if(!at)delete l[i].at;if(todo){todo.at=at;if(!at)delete todo.at}};
+    if(o.do=='len'&&l[i].at&&todo)todo.est=l[i].m;
+    if(o.do=='at')pin(clock(o.at));
+    if(o.do=='up'||o.do=='down'){const d=o.do=='up'?-1:1;
+      if(l[i].at)pin(l[i].at+d*9e5);else{let j=i+d;while(l[j]?.at)j+=d;if(l[j])[l[i],l[j]]=[l[j],l[i]]}}}
   const over=l.filter(b=>blockDone(S,b)&&b.from<cl),open=l.filter(b=>!over.includes(b));
   S.sched={day:dayKey(),blocks:[...over,...layDay(open,evs,cl,end).map(b=>({...b,t:b.id?S.todos.find(t=>t.id==b.id)?.t:b.t,k:b.k||uid(),told:false}))]};save()}
 function schedTick(cl){const b=(daySched(S)||[]).find(b=>!b.told&&!blockDone(S,b)&&cl>=b.from&&cl<b.from+6e5);if(!b||T.focus||hushed()||P.stage=='egg')return;b.told=true;save();
