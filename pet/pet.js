@@ -2,7 +2,7 @@ const $=i=>document.getElementById(i),post=o=>window.webkit?.messageHandlers.n.p
 const SNOWFALL=110,snowRate=()=>SNOWFALL*S.snowAmount,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),DAY=864e5;
 const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:'',back:''},named:false,size:1,stage:'egg',grow:'auto',hatch:0,hatchedAt:0,
   pebbles:0,hearts:0,nestX:.84,found:0,foundDay:'',gifts:[],friends:[],focusMin:25,breakMin:5,sessions:0,stretchMin:45,waterMin:90,reminders:[],note:'',
-  sound:true,soft:'touch',snowAmount:1,silly:true,softVol:.6,quiet:false,quietCalls:true,lively:1,ai:true,display:null,
+  sound:true,soft:'touch',snowAmount:1,silly:true,dings:true,softMute:false,musicMute:false,softVol:.6,quiet:false,quietCalls:true,lively:1,ai:true,display:null,
   cal:false,meetMin:5,mail:'',who:'',aiDay:false,
   todos:[],bottles:[],cards:[],tripAt:0,blocks:0,iglooX:.68,home:true,hotkey:true,toured:false,
   fish:3,fed:0,food:40,foodAt:0,start:{},startHide:false,log:{},briefs:true,helloDay:'',byeDay:'',hungryDay:'',clips:false,
@@ -17,7 +17,7 @@ const W={w:1440,h:900,top:25,ground:900},M={x:-99,y:-99,v:0},I={idle:0};let wins
 const FPS={typing:0,study:2.5,listen:6,dance:9,idle:4,blink:13,waddle:11,slide:11,fallAsleep:4,sleep:2.6,wake:6,slideStart:15,fall:12,land:10,pickedUp:8,peek:5,chase:14,petted:8,stretch:2.6,drink:3.2,focus:2.5,reminder:9,thinking:4,done:9,error:6,findPebble:5.5,givePebble:5,receivePebble:5.5,buildNest:4.5,greet:7,huddle:4,hatch:5,growUp:5};
 const hushed=()=>S.quiet||full||(mic&&S.quietCalls);
 // ---- sound: tiny synthesised chirps ----
-let AC;function chirp(notes=[880,1175],vol=.05){if(!S.sound||(hushed()&&!(calling&&!S.quiet))||window.MUTE)return;try{AC??=new AudioContext;AC.resume();let t=AC.currentTime+.02;
+let AC;function chirp(notes=[880,1175],vol=.05){if(!S.sound||!S.dings||(hushed()&&!(calling&&!S.quiet))||window.MUTE)return;try{AC??=new AudioContext;AC.resume();let t=AC.currentTime+.02;
   for(const n of notes){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(n,t);o.frequency.exponentialRampToValueAtTime(n*1.25,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.14);t+=.1}
   clearTimeout(chirp.z);chirp.z=setTimeout(()=>AC?.suspend(),1500)}catch{}}
 // ---- penguins ----
@@ -167,8 +167,9 @@ function*breathe(){label='breathing with you';if(P.on!=null){P.vy=-240;yield*dro
 let quietMac=false;function macFocus(){const on=T.focus=='focus'&&!T.paused;if(on==quietMac)return;quietMac=on;const s=on?S.dndOn:S.dndOff;if(s)post({t:'shortcut',s})}
 // ---- music: steps aside while the microphone is in use ----
 let wantMusic=false;Music.onTrack=()=>status();
-const syncMusic=()=>{const go=wantMusic&&!(mic&&S.quietCalls)&&P.stage!='egg';if(go)Music.play(S.music);else Music.stop();dress();status()};
-function music(v){wantMusic=v;syncMusic();if(v&&prio<2&&!hushed()){hush();run(vibe(5),1)}}
+const hushSounds=()=>{if(!S.sound||S.softMute)Soft.stopPurr();syncMusic()};
+const syncMusic=()=>{const go=wantMusic&&S.sound&&!S.musicMute&&!(mic&&S.quietCalls)&&P.stage!='egg';if(go)Music.play(S.music);else Music.stop();dress();status()};
+function music(v){wantMusic=v;if(v&&(S.musicMute||!S.sound)){S.musicMute=false;S.sound=true;save()}syncMusic();if(v&&prio<2&&!hushed()){hush();run(vibe(5),1)}}
 const NOTE=()=>`<span style="color:${pick(['#6db3d6','#ff9f43','#e58fa6','#8fc7a0'])}">${pick(['♪','♫'])}</span>`;
 function*vibe(secs){label='listening to music';const a=has('listen')?'listen':'idle';P.set(a);let last=-1;try{for(let t=0;t<secs&&Music.on&&!(riding()&&!aboard&&prio<1);t+=dt){const b=Music.beat();if(b==null){P.step(dt*.4);yield;continue}
     const k=b%1;if(a=='listen'){P.f=Math.floor(b%2*4);}else{P.step(dt);P.bob=Math.max(0,.055*Math.cos(k*6.283))}
@@ -357,12 +358,13 @@ const N={
     if(c=='pause')return pauseTimer();
     if(c=='breathe')return run(breathe(),3);
     if(c=='guard'){const g={...S.guard},L=v=>[...new Set(v.map(x=>clean(x,60)).filter(Boolean))].slice(0,40);for(const k of['on','web'])if(k in o.p)g[k]=!!o.p[k];if(o.p.apps)g.apps=L(o.p.apps);if(o.p.sites)g.sites=L(o.p.sites.map(hostOf));S.guard=g;save();status();return}
+    if(c=='mute'){if(o.k=='all')S.sound=!S.sound;else{const k={dings:'dings',soft:'softMute',music:'musicMute'}[o.k];if(!k)return;S[k]=!S[k]}hushSounds();save();return}
     if(c=='music')return music(o.v??!wantMusic);
     if(c=='track')return Music.skip();
     if(c=='mix'){const m={...S.music};for(const k of['vol',...AMB.map(a=>a[0])])if(k in o.p)m[k]=clamp(+o.p[k]||0,0,1);if(KINDS.some(k=>k[0]==o.p.kind))m.kind=o.p.kind;if('auto'in o.p)m.auto=!!o.p.auto;S.music=m;if(Music.on){Music.set(m);dress()}save();status();return}
     if(c=='skipBreak'){if(T.focus=='break'){T.paused=false;if(T.rest)stopFocus();else{T.focus='';startFocus()}}return}
     if(c=='focusOn'){const t=S.todos.find(t=>t.id==o.id);working=t?t.t:'';return startFocus()}
-    if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);S.snowAmount=clamp(+S.snowAmount||1,.2,2.5);if('snowAmount' in o.p||'snow' in o.p)Show.snow(S.snow?snowRate():0);
+    if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);S.snowAmount=clamp(+S.snowAmount||1,.2,2.5);if(['sound','musicMute','softMute','soft'].some(k=>k in o.p))hushSounds();if('snowAmount' in o.p||'snow' in o.p)Show.snow(S.snow?snowRate():0);
       for(const[k,a,b,z]of[['meetMin',1,60,5],['focusMin',1,180,25],['breakMin',1,60,5],['rounds',2,10,4],['dayStart',0,22,9],['dayEnd',1,24,18],['rescueMin',5,120,20],['focusGoal',0,720,120],['longMin',1,90,15],['stretchMin',0,480,45],['checkMin',0,480,45],['waterMin',0,480,90],['restMin',0,480,90],['restLen',1,60,5],['waterGoal',1,20,8],['careFrom',0,23,7],['careTo',1,24,23]])S[k]=clamp(Math.round(+S[k]),a,b),isNaN(S[k])&&(S[k]=z);
       P.colour=S.colour;dress();for(const k in CARE)if(CARE[k]in o.p)due(k);if('grow'in o.p)checkStage();nest();save();status();return}
     if(c=='named'){S.name=clean(o.name,20)||S.name;S.named=true;save();status();hush();say(`${S.name}! I love it.`,{secs:5});if(!S.toured){S.toured=true;save();setTimeout(()=>{hush();panel('home')},3200)}chirp([880,1175,1480]);if(prio<2)run((function*(){for(let i=0;i<4;i++)heart();yield*play(P,'done',2)})(),2);return}

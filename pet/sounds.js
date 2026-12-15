@@ -1,7 +1,7 @@
 // Soft sounds: snow under feet, taps on ice, drips, pops and purring. Every one is made here, none is a recording.
 const Soft=(()=>{
 let c=null,out=null,hiss=null,purr=null,last={},count=0;
-const allowed=own=>S.soft!='off'&&!(own&&S.soft!='all')&&S.sound&&!window.MUTE&&!hushed()&&!S.quiet;
+const allowed=own=>S.soft!='off'&&!(own&&S.soft!='all')&&S.sound&&!S.softMute&&!window.MUTE&&!hushed()&&!S.quiet;
 function ready(){c??=new AudioContext;if(c.state!='running')c.resume();if(!out){out=build(c,c.destination)}return c.currentTime+.005}
 function build(c,to){const o=c.createGain(),l=c.createDynamicsCompressor();l.threshold.value=-16;l.ratio.value=8;o.connect(l).connect(to);hiss=c.createBuffer(1,c.sampleRate*1.5|0,c.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return o}
 // a puff of filtered noise, and a ringing tone: everything below is made of these two
