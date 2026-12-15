@@ -102,7 +102,7 @@ function readCode(t){try{const m=/PIP1-([\w-]{10,1200})/.exec(t||'');if(!m)retur
   const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   return{name:clean(o.n,20)||'Friend',from:clean(o.f,20),colour:cleanColour(o.c),outfit:cleanOutfit(o.o),stage:o.s=='chick'?'chick':'adult',msg:clean(o.m,80),id:clean(o.i,13)}}catch{return null}}
 
-// ---- foods: all paid for with the coins you earn ----
+// ---- foods: all paid for with the pebbles you earn ----
 const FOODS={fish:{name:'Fish',cost:1,fill:25},shrimp:{name:'Shrimp',cost:1,fill:18},squid:{name:'Squid',cost:2,fill:45},pop:{name:'Ice pop',cost:2,fill:15},cake:{name:'Cake',cost:4,fill:100}};
 const FOOD_PIX={
   shrimp:['................','.....oooooo.....','...ooPPPPPPoo...','..oPPwPPPPPPPo..','..oPPPPooooPPo..','.oPPPPo....oPPo.','.oPooo......oko.','.oPPPo......ooo.','.oPPPPo.........','..oPPPPoo.......','..ooPPPPPooooo..','....ooPPPPPPPo..','......oooooPPPo.','...........oPo..','............o...','................'],
@@ -110,7 +110,7 @@ const FOOD_PIX={
   pop:['.....oooooo.....','....oBBBBBBo....','...oBwwBBBBBo...','...oBwBBBBBBo...','...oBwBBBBBBo...','...oBBBBBBBBo...','...oBBBBBBBBo...','...oWWWWWWWWo...','...oWWWWWWWWo...','...oWWWWWWWWo...','....oooooooo....','.......obo......','.......obo......','.......obo......','.......ooo......','................'],
   cake:['................','.......oo.......','......oYYo......','......oYko......','...oooooooooo...','..oWWWWWWWWWWo..','..oWWPWWWPWWWo..','..oooooooooooo..','..oBBBBBBBBBBo..','..oBBBBBBBBBBo..','..oWWWWWWWWWWo..','..oBBBBBBBBBBo..','..oBBBBBBBBBBo..','.oooooooooooooo.','.oWWWWWWWWWWWWo.','..oooooooooooo..']};
 const FOOD_INK={o:'#1b2233',P:'#ff8f73',w:'#ffffff',k:'#1b2233',L:'#d9a3e0',B:'#7fc9ea',W:'#fdf3e3',b:'#c99a6b',Y:'#ffd35c'};
-const COIN=(w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z" fill="#1b2233"/><path d="M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2z" fill="#ffc83d"/><path d="M4 2h3v1H4v1H3v3H2V4h1V3h1z" fill="#fff0b0"/><path d="M5 4h2v4H5z" fill="#c98a14"/></svg>`;
+const COIN=(w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M3 2h5v1h2v1h1v4h-1v2H8v1H3v-1H2V9H1V5h1V3h1z" fill="#1b2233"/><path d="M3 3h5v1h2v4H9v1H8v1H3V9H2V5h1z" fill="#aab4c2"/><path d="M3 3h4v1H4v1H3v2H2V5h1z" fill="#e3e9f1"/><path d="M8 7h1v1H8v1H5V8h3z" fill="#7f8b9c"/></svg>`;
 const foodArt=(k,w=28)=>k=='fish'||!FOOD_PIX[k]?FISH(w):`<svg width="${w}" height="${w}" viewBox="0 0 16 16" shape-rendering="crispEdges">${FOOD_PIX[k].map((row,y)=>[...row].map((c,x)=>FOOD_INK[c]?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${FOOD_INK[c]}"/>`:'').join('')).join('')}</svg>`;
 
 // ---- food: fullness drops slowly over about a day and never below empty ----

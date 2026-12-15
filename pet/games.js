@@ -9,15 +9,19 @@ paintToy=(o=>function(c,k,r){if(!/^(soccer|hoop|bowl)$/.test(k))return o(c,k,r);
 // ---- the score sign: says what is going on, and has the way out ----
 const signEl=Object.assign(document.createElement('div'),{id:'sign',hidden:true});document.body.append(signEl);
 let game=null;
-function sign(text){if(!game)return;if(!signEl._s){signEl._s=document.createElement('span');const x=Object.assign(document.createElement('button'),{textContent:'×',title:'Stop playing'});x.setAttribute('aria-label','Stop playing');x.onmousedown=e=>e.stopPropagation();x.onclick=()=>{if(game)game.quit=true};signEl.append(signEl._s,x)}signEl._s.textContent=text;signEl.hidden=false;signEl.style.transform=`translate(${Math.round(W.w/2-signEl.offsetWidth/2)}px,${ground()-Math.round(290*S.size)}px)`}
+// Every point should feel good: rising chimes, rings, confetti, combo words and a big cheer every 5.
+function cheer(text){const m=text.match(/(\d+)\s*(?:in|fish|down)\b/)||text.match(/(\d+) – \d+/);if(!m)return;const n=+m[1];if(game.seen==null||n<game.seen){game.seen=n;return}if(n==game.seen)return;game.seen=n;const t=Date.now(),s=game.streak=t-(game.at0||0)<5500?(game.streak||0)+1:1;game.at0=t;game.best=Math.max(game.best||0,s);const k=Math.min(s,9),x=P.x,y=P.y-P.tall*.55;
+  chirp([620+k*80,900+k*100],.05);Show.ring(x,y,(110+k*22)*S.size,['#ffd35c','#8fd6a8','#7fc1de','#e58fb1'][s%4],.7);Show.confetti(x,y,10+k*7);if(s>=2)bigWord(s<4?'Nice! x'+s:s<7?'Combo x'+s+'!':'ON FIRE x'+s+'!',x,P.y-P.tall*1.4);if(n%5==0){hooray(x,y);for(const v of VIS)v.hop(300);heart()}else if(s>=3)heart()}
+function sign(text){if(!game)return;cheer(text);if(!signEl._s){signEl._s=document.createElement('span');const x=Object.assign(document.createElement('button'),{textContent:'×',title:'Stop playing'});x.setAttribute('aria-label','Stop playing');x.onmousedown=e=>e.stopPropagation();x.onclick=()=>{if(game)game.quit=true};signEl.append(signEl._s,x)}signEl._s.textContent=(game.tag?game.tag+'   ':'')+text;signEl.hidden=false;signEl.style.transform=`translate(${Math.round(W.w/2-signEl.offsetWidth/2)}px,${ground()-Math.round(290*S.size)}px)`}
 const inSign=(x,y)=>{if(signEl.hidden)return false;const b=signEl.getBoundingClientRect();return x>b.left-4&&x<b.right+4&&y>b.top-4&&y<b.bottom+4};
 const gameHit=()=>!!game&&(inSign(M.x,M.y)||!!game.at?.(M.x,M.y));
 const gameDown=(x,y)=>{if(!game)return false;if(inSign(x,y))return true;const q=game.at?.(x,y);if(q==null||q===false)return false;game.press(q);return true};
 const stopGame=()=>!game||game.quit||T.focus=='focus'||hushed()||urgent();
-function*playGame(k){yield*floorFirst();prio=3;Show.sky(0);label='playing '+GAMES[k].toLowerCase();hush();for(const t of[...TOYS])if(t.k!='pebble'&&!t.man)t.gone();const G=game={k,quit:false,props:[],score:0};let out=null;
-  try{out=yield*RULES[k](G)}finally{for(const c of G.props)c.e?.remove();for(const t of[...TOYS])if(t.mine)t.gone();game=null;signEl.hidden=true;P.big=1;if(P.on==null&&!drag)P.y=ground();hover()}
-  if(!out||G.quit&&!out.n)return;const best=out.n>(S.best[k]||0);if(best)S.best={...S.best,[k]:out.n};const prize=Math.min(5,out.fish||0);S.tot.games=(S.tot.games||0)+1;if(prize)earn(prize);save();prio=2;
-  let again=false;say(`${out.say}\n${best&&out.n?'A new best! ':''}${prize?`${coins(prize)} for us.`:''}`.trim(),{secs:14,buttons:[['Again',()=>again=true],['Done']]});if(best&&out.n){chirp([660,880,1100,1320]);fx('<img src="art/i_trophy.webp" style="width:52px;filter:none">',P.x-26,P.y-P.tall-30,{ms:2400})}yield*play(P,out.lost?'petted':'done',2);P.set('idle');while(bub&&!again){P.step(dt);yield}if(again)setTimeout(()=>run(playGame(k),3))}
+function*playGame(k,duel){yield*floorFirst();prio=3;Show.sky(0);label='playing '+GAMES[k].toLowerCase();hush();for(const t of[...TOYS])if(t.k!='pebble'&&!t.man)t.gone();const G=game={k,quit:false,props:[],score:0,duel,tag:duel?duel.theirs!=null?`${duel.who}: ${duel.theirs}`:`For ${duel.who}`:''};let out=null,bs=0;
+  try{if(duel?.theirs!=null)yield*oppIn(duel);out=yield*RULES[k](G);bs=G.best||0;G.over=stopGame()}finally{for(const c of G.props)c.e?.remove();for(const t of[...TOYS])if(t.mine)t.gone();game=null;signEl.hidden=true;P.big=1;if(P.on==null&&!drag)P.y=ground();hover()}
+  if(duel){if(!out||G.over){oppGone();return}return yield*duelEnd(k,duel,out)}
+  if(!out||G.quit&&!out.n)return;const best=out.n>(S.best[k]||0);if(best)S.best={...S.best,[k]:out.n};const prize=Math.min(5,out.fish||0)+(out.n&&bs>=3?Math.min(3,bs>>1):0);S.tot.games=(S.tot.games||0)+1;if(prize)earn(prize);save();prio=2;
+  let again=false;say(`${out.say}\n${bs>=2&&out.n?`Best combo: x${bs}! `:''}${best&&out.n?'A new best! ':''}${prize?`${coins(prize)} for us.`:''}`.trim(),{secs:14,buttons:[['Again',()=>again=true],['Done']]});if(best&&out.n){chirp([660,880,1100,1320]);fx('<img src="art/i_trophy.webp" style="width:52px;filter:none">',P.x-26,P.y-P.tall-30,{ms:2400})}yield*play(P,out.lost?'petted':'done',2);P.set('idle');while(bub&&!again){P.step(dt);yield}if(again)setTimeout(()=>run(playGame(k),3))}
 const addPic=(G,...a)=>{const c=picProp(...a);G.props.push(c);return c};
 // The side with more room for a run-up gets the goal on the far end.
 const farSide=()=>P.x<W.w/2?-1:1;
@@ -83,3 +87,50 @@ PLAYS.kick=function*(){const nets=[-1,1].map(d=>{const w=20,h=30,c=prop(w,h,r=>{
     if(cool<0&&pause<1.4&&!b.held&&near&&Math.abs(near.x-b.x)<near.half*near.big+b.r*.6&&b.y>ground()-near.tall){const dir=us(near)?-home:home,shot=Math.random()<.45;b.vx=dir*(shot?rnd(620,900):rnd(280,520));b.vy=-(shot?rnd(180,420):rnd(320,620));b.bump(520);Show.ring(b.x,b.y-b.r,60*S.size,'#fff',.35);Show.puff(b.x,ground()-4,10,200);last=near;cool=.28;if(near!=P)near.hop(240)}yield}
     const won=score[0]>=score[1];say(score[0]==score[1]?'A draw! Good game.':won?'We won!':'They won! Rematch?',{secs:3});hooray(P.x,P.y-P.tall*.5);VIS.forEach(m=>m.hop(420));yield*tickP(1.2)}finally{Show.beams(0);b.gone();nets.forEach(c=>c.e.remove())}P.set('idle')};
 N.cmd=(o=>function(c){if(c.c=='game'){if(P.stage=='egg'||!RULES[c.k])return;hush();return run(playGame(c.k),3)}if(c.c=='play'){if(P.stage=='egg')return;hush();return panel('play')}return o.call(N,c)})(N.cmd);
+
+// ---- Playing a friend ----
+// Each of you plays your own round. Only the game and the score travel, as a locked Snowmail of kind "play" (see post.swift).
+// The first player plays, then sends the score. The other one can play whenever they next open the app and sends theirs back.
+// {s:'ask',g,c,n} an invitation with the first score   {s:'no',c} no thanks   {s:'done',c,n} the second score
+const DUEL_DAYS=7,UNIT={soccer:n=>`${n} of 5`,hoops:n=>`${n} in`,bowling:n=>`${n} points`,catch:n=>`${n} fish`,cups:n=>`level ${n}`};
+S.duels||={};S.vs||={};
+let opp=null,offered=new Set;
+const oppGone=()=>{if(opp){opp.cv.remove();opp=null}};
+playFrame=(o=>function(dt){o(dt);if(opp){if(!opp.busy)opp.step(dt);opp.y=ground();opp.draw()}})(playFrame);
+const duelMail=(pal,o)=>post({t:'post',do:'send',id:pal,k:'play',m:JSON.stringify(o)});
+const duelId=()=>Math.random().toString(36).slice(2,10);
+const duelWho=v=>({pal:String(v.pal||'').slice(0,40),name:clean(v.name,20)||'Friend',from:clean(v.from,20),colour:cleanColour(v.colour),outfit:cleanOutfit(v.outfit),stage:v.stage=='adult'?'adult':'chick'});
+const duelName=d=>FROM(d);
+function duelTidy(){const t=Date.now();for(const[c,d]of Object.entries(S.duels))if(!d||t-d.at>DUEL_DAYS*864e5)delete S.duels[c]}
+// Their penguin walks in and stands at the edge, away from the goal, while you play.
+function*oppIn(d){const side=farSide();oppGone();opp=new Pen({x:side>0?-90:W.w+90,y:ground(),stage:d.stage,colour:d.colour,outfit:d.outfit});opp.busy=true;const o=opp,x=side>0?70*S.size+o.half:W.w-70*S.size-o.half;
+  yield*walk(o,x,170);o.dir=side>0?1:-1;if(opp===o){o.busy=false;o.set('idle')}}
+// A new challenge to a friend: you play first.
+function duelStart(k,v){if(P.stage=='egg'||!RULES[k]||!DUEL_GAMES.includes(k))return;const w=duelWho(v);if(!w.pal)return;hush();run(playGame(k,{c:duelId(),...w,who:duelName(w),g:k,st:'new',mine:null,theirs:null,at:Date.now()}),3)}
+const DUEL_GAMES=Object.keys(UNIT);
+function*duelEnd(k,d,out){const n=out.n|0;prio=2;
+  if(d.theirs==null){          // I played first: send the score
+    S.duels[d.c]={...d,st:'sent',mine:n,at:Date.now()};S.tot.games=(S.tot.games||0)+1;save();duelMail(d.pal,{s:'ask',g:k,c:d.c,n});
+    say(`You got ${UNIT[k](n)}. I’m telling ${d.who}.\nThey can play when they next open Penguino.`,{secs:9,buttons:[['Okay']]});yield*play(P,'done',2);P.set('idle');while(bub){P.step(dt);yield}return}
+  // I played second: send my score and show the result
+  delete S.duels[d.c];duelMail(d.pal,{s:'done',c:d.c,n});S.tot.games=(S.tot.games||0)+1;yield*duelResult(d,n,d.theirs,true)}
+function*duelResult(d,mine,theirs,here){const r=S.vs[d.pal]||={w:0,l:0,d:0};r[mine>theirs?'w':mine<theirs?'l':'d']++;save();
+  const win=mine>theirs,tie=mine==theirs,tot=r.w+r.l+r.d,rematch=()=>setTimeout(()=>run(playGame(d.g,{c:duelId(),pal:d.pal,name:d.name,from:d.from,colour:d.colour,outfit:d.outfit,stage:d.stage,who:d.who,g:d.g,st:'new',mine:null,theirs:null,at:Date.now()}),3));
+  const text=`${tie?`A draw! ${UNIT[d.g](mine)} each.`:win?`You beat ${d.who}! ${UNIT[d.g](mine)} to ${UNIT[d.g](theirs)}.`:`${d.who} wins. ${UNIT[d.g](theirs)} to ${UNIT[d.g](mine)}.`}${tot>1?`\nSo far: you ${r.w}, ${clean(d.name,20)} ${r.l}${r.d?`, draws ${r.d}`:''}.`:''}`;
+  label='playing with '+d.name;try{if(win)chirp([660,880,1100,1320]);if(opp)yield*play(opp,win?'greet':'done',2);
+    if(here){say(text,{secs:14,buttons:[['Play again',rematch],['Done']]});yield*play(P,win?'done':tie?'greet':'petted',2);P.set('idle');while(bub){P.step(dt);opp&&!opp.busy&&opp.step(dt);yield}
+      if(opp){const o=opp,side=farSide();o.busy=true;yield*walk(o,side>0?-100:W.w+100,170)}}
+    else yield*ask2('bringing news',win?'done':'greet',text,[['Play again',rematch],['Okay']],1)}finally{oppGone()}}
+// Somebody invited me: their penguin tells me the score to beat.
+function*duelOffer(c){const d=S.duels[c];if(!d||d.st!='invite')return;label=`${d.name} wants to play`;
+  yield*ask2('bringing a challenge','reminder',`${d.who} played ${GAMES[d.g].toLowerCase()} and got ${UNIT[d.g](d.theirs)}.\nWant to try?`,[['Play',()=>setTimeout(()=>{hush();run(playGame(d.g,d),3)})],['No thanks',()=>{delete S.duels[c];save();duelMail(d.pal,{s:'no',c})}],['Later']],1)}
+N.post=(o=>v=>{if(v?.k=='sent'&&v.what=='play')return;if(v?.k!='play')return o(v);if(P.stage=='egg')return;let m;try{m=JSON.parse(String(v.m||''))}catch{return}if(!m||typeof m!='object')return;
+  const c=String(m.c||'').replace(/[^a-z0-9]/gi,'').slice(0,12),w=duelWho(v),n=Math.max(0,Math.min(999,Math.floor(+m.n)||0));if(!c||!w.pal)return;duelTidy();const d=S.duels[c];
+  if(m.s=='ask'){if(d||!DUEL_GAMES.includes(m.g))return;const mine=Object.values(S.duels).filter(x=>x.pal==w.pal&&x.st=='invite').length;if(mine>=3||Object.keys(S.duels).length>=12)return;
+    S.duels[c]={c,...w,who:duelName(w),g:m.g,st:'invite',mine:null,theirs:n,at:Date.now()};save();offered.add(c);queue('duel'+c,()=>duelOffer(c));return}
+  if(!d||d.pal!=w.pal||d.st!='sent')return;
+  if(m.s=='no'){delete S.duels[c];save();queue('duel'+c,()=>ask2('bringing news','greet',`${d.who} can’t play right now.`,[['Okay']],1));return}
+  if(m.s=='done'){delete S.duels[c];save();queue('duel'+c,()=>duelResult(d,d.mine,n,false))}})(N.post);
+N.cmd=(o=>function(c){if(c.c=='duel')return duelStart(c.k,c);if(c.c=='duelplay'||c.c=='duelno'){const d=S.duels[c.d];if(!d||d.st!='invite'||P.stage=='egg')return;if(c.c=='duelno'){delete S.duels[d.c];save();duelMail(d.pal,{s:'no',c:d.c});return}hush();return run(playGame(d.g,d),3)}return o.call(N,c)})(N.cmd);
+// After a restart, invitations that are still waiting come back once.
+setTimeout(()=>{duelTidy();for(const d of Object.values(S.duels))if(d.st=='invite'&&!offered.has(d.c)){offered.add(d.c);queue('duel'+d.c,()=>duelOffer(d.c))}},25e3);

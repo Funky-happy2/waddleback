@@ -8,7 +8,7 @@ const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:''
   fish:3,fed:0,food:40,foodAt:0,start:{},startHide:false,log:{},briefs:true,helloDay:'',byeDay:'',hungryDay:'',clips:false,
   restMin:90,restLen:5,waterGoal:8,careFrom:7,careTo:23,next:{},gcal:false,gsync:false,follow:true,ideaDay:'',ideas:0,lateDay:'',mile:0,backAt:0,
   rounds:4,longMin:15,autoNext:true,music:{kind:'lofi',vol:.6,rain:0,waves:0,fire:0,wind:0,auto:false},
-  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,work:false,sched:null,party:true,
+  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,work:false,sched:null,tour:null,party:true,
   xp:0,presents:0,own:null,spent:0,unlockAll:false,goals:{day:'',paid:[]},badges:{},decor:{},tot:{},post:false,
   mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{},typing:true,workFirst:true,checkMin:45,doing:null,playUntil:0,half:'',hopOff:'',dueTold:{},moved:false};
 const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();if(!S.moved){S.moved=true;if(S.stretchMin==60)S.stretchMin=45}S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
@@ -116,7 +116,7 @@ function say(text,{secs=5,buttons=null,who=null,keep=false}={}){
   b.hidden=false;sized()}
 const hush=()=>{$('bub').hidden=true;bub=null};
 // Control-Option-S: wherever it is, the penguin comes to the mouse.
-function showMe(){peekUntil=now+6e4;toDesk=true;if(full){full=false;nest()}if(label=='being carried'||game)return;
+function showMe(){peekUntil=now+6e4;toDesk=true;if(full){full=false;nest()}chirp([784,1175],.05);if(!bub)say(pick(['Here I am!','Hello! Over here.','You called?']),{secs:2});if(label=='being carried'||game)return;
   const x=clamp(M.x<0?W.w/2:M.x,60,W.w-60);
   run((function*(){label='coming over';if(P.x<0||P.x>W.w){P.x=x<W.w/2?-P.half*.2:W.w+P.half*.2;P.y=ground()}if(P.on!=null){P.vy=-240;yield*drop(0);prio=4}P.cv.style.visibility='';P.big=1;
     Show.ring(x,ground()-6,P.tall*1.4,'#ffd35c',1);yield*walk(P,x,Math.max(260,Math.abs(x-P.x)*1.6),'chase');Show.ring(P.x,ground()-6,P.tall,'#ffd35c',.8);chirp([660,990,1320],.05);
@@ -259,17 +259,17 @@ function*myDay(){label='showing your day';if(!S.cal&&!S.gcal&&!S.gsync&&!evs.len
     face(P,x);P.set('slide');chirp([660,880,1100],.035);prio=4;const top=ground()-58;for(let t=0;t<.25;t+=dt){P.y+=(top-P.y)*Math.min(1,dt*18);P.step(dt);yield}P.y=top;while(Math.abs(P.x-x)>6){P.x+=P.dir*Math.min(420*S.size*dt,Math.abs(P.x-x));P.step(dt);yield}yield*play(P,'wake');
     floesUntil=now+14e3;P.set('idle');while(now<floesUntil&&bub){P.step(dt);yield}floes([]);yield*drop(0)}finally{floes([])}}
 function*booked(b){label='celebrating';say(`New booking: ${b.title}\n${new Date(b.start).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}, ${hm(b.start)}`,{secs:30,buttons:[['Nice',()=>heart()]]});chirp([880,1175,1480]);yield*play(P,'done',2)}
-// ---- feeding: finishing things earns coins, food bought with them makes it grow ----
+// ---- feeding: finishing things earns pebbles, food bought with them makes it grow ----
 const bump=(k,n=1)=>{const d=S.log[dayKey()]??={};const old=d[k]||0;d[k]=old+n;counted(k,n,old);const ks=Object.keys(S.log).sort();while(ks.length>90)delete S.log[ks.shift()]};
 const earn=n=>{S.fish+=n;bump('fish',n);gain(n*10);fx(COIN(24),P.x-12,P.y-P.tall*1.05,{dy:-40,ms:1700});save()};
 const did=k=>{if(!S.start[k]){S.start={...S.start,[k]:true};setTimeout(()=>earn(2),900);save()}};
 function feed(k){if(P.stage=='egg')return;const food=FOODS[k]||FOODS.fish,id=FOODS[k]?k:'fish',f=foodNow(S),have=purse(S);
-  if(have<food.cost)return say(have?`${food.name} costs ${coins(food.cost)}.\nWe have ${have}.`:todo().length?'No coins yet.\nTick off a to-do and we’ll earn some.':'No coins yet.\nFinish one small thing and we’ll earn some.',{secs:6});
+  if(have<food.cost)return say(have?`${food.name} costs ${coins(food.cost)}.\nWe have ${have}.`:todo().length?'No pebbles yet.\nTick off a to-do and we’ll earn some.':'No pebbles yet.\nFinish one small thing and we’ll earn some.',{secs:6});
   S.spent+=food.cost;S.fed+=food.cost;S.food=Math.min(100,f+food.fill);S.foodAt=Date.now();did('feed');bump('fed');save();if(prio<3)run(eat(id),2)}
 function*eat(id='fish'){label='eating';if(bub)hush();const e=document.createElement('div');e.className='fx';e.innerHTML=foodArt(id,id=='fish'?34:30);document.body.append(e);P.set('greet');
   try{const s=P.dir,x1=P.x+s*P.half*.15,y1=P.y-P.tall*.62;for(let t=0;t<.7;t+=dt){const k=t/.7;e.style.transform=`translate(${P.x+s*110*(1-k)+(x1-P.x)*k-17}px,${y1-110*Math.sin(Math.PI*(1-k)*.5)*(1-k*.3)*(1-k)-70*k*(1-k)-10}px) rotate(${s*k*70}deg) scale(${1-k*.35})`;P.step(dt);yield}}finally{e.remove()}
   chirp([520,620,520]);yield*TASTE[id]();const left=GROWN-S.fed;
-  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left<=5?`Yum! ${left} more coins' worth of food and I'll be all grown up.`:pick(LINES[id]),{secs:4})}
+  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left<=5?`Yum! ${left} more pebbles' worth of food and I'll be all grown up.`:pick(LINES[id]),{secs:4})}
 // Every food has its own way of being enjoyed.
 const LINES={fish:['Yum!','Best fish ever.','More tomorrow?','You caught that for me?'],shrimp:['Crunchy!','Tiny and perfect.','Again! Again!'],squid:['So chewy.','That filled me right up.','I wrestled it. I won.'],pop:['Brrr! Brain freeze!','Cold. My favourite.','My beak is numb.'],cake:['A whole cake? For me?','Best day ever.','I’m saving the candle.']};
 function*munch(s,anim,every,f){P.set(anim);for(let t=0,h=every;t<s;t+=dt){P.step(dt);if((h+=dt)>every){h=0;f()}yield}}
@@ -302,7 +302,7 @@ const list=n=>`${n} to-do${n==1?'':'s'}`,mins=m=>m<60?`${m} min`:`${m/60|0} h${m
 function*hello(){label='saying good morning';const n=todo().length,e=later().find(e=>e.start>Date.now()),h=new Date().getHours();
   say(`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}${you()}!\n${[nextUp()&&S.first==nextUp().id?`You wanted to start with “${nextUp().t}”.`:n?`${list(n)} on your list.`:'Your list is clear.',e?`Next: ${e.title} at ${hm(e.start)}.`:''].filter(Boolean).join(' ')}`,{secs:90,buttons:nextUp()?[['Start with me',()=>getGoing()],['See my day',()=>panel('home')],['Later']]:[['See my day',()=>panel('home')],['Thanks']]});chirp([660,880,1100]);yield*play(P,'greet',2)}
 let goodbye=function*(){label='wrapping up the day';const d=S.log[dayKey()]||{},n=todo().length;say(`Nice work today${you()}!\n${[d.done&&`${d.done} done`,d.focus&&`${mins(d.focus)} focused`,d.fish&&`${coins(d.fish)} earned`].filter(Boolean).join(', ')}.${n?` ${list(n)} can wait until tomorrow.`:''}${(e=>e?`\nTomorrow starts with ${e.title} at ${hm(e.start)}.`:'')(tomorrow())}`,{secs:90,buttons:[['See progress',()=>panel('progress')],['Good night']]});chirp([880,740,660]);yield*play(P,'done',2)};
-function*hungry(){label='hoping for a snack';say(purse(S)?`Snack time${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and we'll earn a coin.",{secs:60,buttons:[purse(S)?['Feed me',()=>feed()]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
+function*hungry(){label='hoping for a snack';say(purse(S)?`Snack time${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and we'll earn a pebble.",{secs:60,buttons:[purse(S)?['Feed me',()=>feed()]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
 let lastSoft=-6e5;const soft=(k,g)=>{lastSoft=now;queue(k,g)};
 function*ask2(l,a,text,buttons,times=2){label=l;say(text,{secs:75,buttons});chirp([660,880]);yield*play(P,a,times);P.set('idle');while(bub&&!urgent()){P.step(dt);yield}}
 function welcome(s){if(!S.follow||S.stage=='egg'||prio>1||hushed()||Date.now()-S.backAt<72e5||S.helloDay!=dayKey())return;S.backAt=Date.now();save();const e=later().find(e=>e.start>Date.now()&&e.start-Date.now()<36e5);
@@ -312,7 +312,7 @@ function follow(cl){if(!S.follow||!S.named||hushed()||T.focus||bub||pending.leng
   for(const e of evs){const k=e.id+e.start+'end';if(!e.all&&(e.url||e.people)&&!told.has(k)&&e.end<=cl&&cl-e.end<24e4&&e.end-e.start>=6e5&&e.end-e.start<144e5){told.add(k);if(soon(5))continue;
     return soft('after',()=>ask2('asking about your meeting','thinking',`${e.title} is done. Anything to remember from it?`,[['Write it down',()=>panel('home')],['All good',()=>heart()]]))}}
   if(now-lastSoft<6e5)return;const h=new Date().getHours(),t=dayKey();
-  for(const d of[7,30,100,200,365,730])if(S.hatchedAt&&S.mile<d&&cl-S.hatchedAt>=d*DAY&&cl-S.hatchedAt<(d+7)*DAY){S.mile=d;save();return soft('mile',function*(){label='celebrating';earn(5);say(`${d} days together${you()}!\nI saved us 5 coins to celebrate.`,{secs:60,buttons:[['Best penguin ever',()=>{for(let i=0;i<5;i++)heart()}]]});chirp([660,880,1100,1320]);yield*play(P,'done',3)})}
+  for(const d of[7,30,100,200,365,730])if(S.hatchedAt&&S.mile<d&&cl-S.hatchedAt>=d*DAY&&cl-S.hatchedAt<(d+7)*DAY){S.mile=d;save();return soft('mile',function*(){label='celebrating';earn(5);say(`${d} days together${you()}!\nI saved us 5 pebbles to celebrate.`,{secs:60,buttons:[['Best penguin ever',()=>{for(let i=0;i<5;i++)heart()}]]});chirp([660,880,1100,1320]);yield*play(P,'done',3)})}
   const night=dayKey(cl-5*36e5);if((h>=23||h<4)&&S.lateDay!=night){S.lateDay=night;save();return soft('late',()=>ask2('getting sleepy','fallAsleep',`It's getting late${you()}. Shall we call it a day?`,[['Good night',()=>run((function*(){label='asleep';for(let t=0;t<600&&!pending.length;t+=dt){P.set('sleep');P.step(dt);yield}})(),2)],['A bit longer']],1))}
   if(S.ideaDay!=t){S.ideaDay=t;S.ideas=0}const n=later().find(e=>e.start>cl),g=n?(n.start-cl)/6e4:0,l=todo();
   if(S.ideas<2&&l.length&&g>=S.focusMin+S.meetMin+5&&g<240&&!later().some(e=>e.start<=cl)&&!told.has('gap'+n.start)){told.add('gap'+n.start);S.ideas++;save();const x=l[0];
@@ -446,7 +446,8 @@ const N={
     if(c=='subTick'){const t=S.todos.find(t=>t.id==o.id),s=t?.sub?.[o.i];if(!s)return;s.done=!s.done;if(s.done){heart();chirp([880,1175],.03)}save();status();if(s.done&&!t.done&&!nextStep(t))tick(t.id);return}
     if(c=='subEdit'){const t=S.todos.find(t=>t.id==o.id);if(!t)return;const v=clean(o.s,120);t.sub||=[];if(o.i==null){if(v&&t.sub.length<12)t.sub.push({t:v,done:false})}else if(v)t.sub[o.i].t=v;else t.sub.splice(o.i,1);save();status();return}
     if(c=='sched'){scheduleDay(o);return}
-    if(c=='tutorial')return post({t:'tutorial'});
+    if(c=='tour'){if(P.stage=='egg')return;if(o.v===undefined){S.tour={i:0};save();status();say('Let’s go! Do each step and I’ll cheer you on.',{secs:5});heart();if(!o.card)panel('today');return}
+      S.tour=o.v;save();status();if(o.cheer){heart();chirp([660,880,1320],.05);Show.confetti(P.x,P.y-P.tall*.6,24)}if(o.line)say(o.line,{secs:6});return}
     if(c=='seen'){if(!S.start.seen){S.start={...S.start,seen:true};save()}return}
     if(c=='pick')return run(pickOne(),2);
     if(c=='day')return run(myDay(),2);
