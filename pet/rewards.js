@@ -1,12 +1,12 @@
-// Levels, presents, daily goals, the coin shop and badges. Shared by the pet, the panel and Settings.
+// Levels, presents, daily goals, the pebble shop and badges. Shared by the pet, the panel and Settings.
 // House rules: nothing is ever taken away, nothing is for sale, and missing a day costs nothing.
 const ITEM={beanie:'Beanie',bobble:'Bobble hat',party:'Party hat',crown:'Crown',flower:'Flower',scarfRed:'Red scarf',scarfStripe:'Striped scarf',bowtie:'Bow tie',cap:'Cap',bucket:'Bucket hat',sailor:'Sailor hat',glasses:'Classic glasses',gRound:'Thin round glasses',gAmber:'Amber glasses',gForest:'Green glasses',backpack:'Blue backpack',rucksack:'Teal rucksack',satchel:'Satchel',sling:'Sling bag'};
 const STARTERS=['beanie','scarfRed','glasses','backpack'],PRIZES=Object.keys(ITEM).filter(i=>!STARTERS.includes(i));
 const slotOf=i=>HEADWEAR.includes(i)?'head':NECK.includes(i)?'neck':GLASSES.includes(i)?'glasses':'back',owns=(S,i)=>!!S.unlockAll||STARTERS.includes(i)||(S.own||[]).includes(i);
 const xpFor=l=>Math.min(300,40+25*(l-1));                        // points from level l to the next
 const levelOf=xp=>{let l=1;while(xp>=xpFor(l)){xp-=xpFor(l);l++}return{l,at:xp,of:xpFor(l)}};
-// Coins buy everything. `fish` holds coins earned by doing things and `pebbles` the bonus coins (and the nest's size).
-const purse=S=>Math.max(0,(S.fish||0)+(S.pebbles||0)-(S.spent||0)),coins=n=>`${n} coin${n==1?'':'s'}`;
+// Pebbles buy everything. `fish` holds pebbles earned by doing things and `pebbles` the bonus pebbles (and the nest's size).
+const purse=S=>Math.max(0,(S.fish||0)+(S.pebbles||0)-(S.spent||0)),coins=n=>`${n} pebble${n==1?'':'s'}`;
 
 // ---- three small goals a day, the same three all day ----
 const GOALS=[['done',3,'Tick off 3 to-dos'],['focus',25,'Focus for 25 minutes'],['water',4,'Drink 4 glasses of water'],['stretch',2,'Stand up twice'],['rest',1,'Take a proper break'],['fed',1,'Feed me a snack'],['pet',1,'Pet me'],['done',1,'Finish one thing'],['breathe',1,'Breathe with me']];

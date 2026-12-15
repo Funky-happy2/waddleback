@@ -106,7 +106,9 @@ addEventListener('mouseup',e=>{if(!td)return;const d=td,t=d.t;td=null;t.held=fal
 // ---- asked for from the panel or the menu ----
 function toyCmd(k){if(P.stage=='egg')return;hush();const bring=q=>{let t=toy(q);if(!t){t=new Toy(q,clamp(P.x+(P.x>W.w/2?-1:1)*170*S.size,60,W.w-60),W.top+40)}return t};
   if(k=='tidy')return tidyToys();if(T.focus=='focus')return say('After this session, I promise!',{secs:4});
-  const g={ball:()=>playWith(bring('ball'),30),wool:()=>playWith(bring('wool'),30),bubbles,fight:snowFight,snowman:buildSnowman,pile:snowPile,sled:sledge,shovel}[k];if(g&&!run(g(),1))queue('toy',g)}
+  // Snow things wait for snow first: if it isn't snowing, the penguin calls some, does the thing, then the snow goes again.
+  const snowy=f=>function*(){if(!Show.snowing){label='waiting for snow';P.set('idle');Show.snow(140);Show.gust(260);say('This needs snow.\nLet me call some.',{secs:3});yield*tickP(3.6)}try{yield*f()}finally{Show.snow(S.snow?snowRate():0)}};
+  const g={ball:()=>playWith(bring('ball'),30),wool:()=>playWith(bring('wool'),30),bubbles,fight:snowy(snowFight),snowman:snowy(buildSnowman),pile:snowy(snowPile),sled:snowy(sledge),shovel:snowy(shovel)}[k];if(g&&!run(g(),1))queue('toy',g)}
 // Now and then it plays by itself. Gentle when you are busy, wilder when you picked "Very lively".
 function*pastime(){const t=TOYS.find(t=>!t.pin&&t.k!='snow');if(t&&Math.random()<.6){yield*playWith(t,rnd(8,16));return}
   const r=Math.random();if(r<.4)yield*catchFlake();else if(r<.72)yield*skim();else if(r<.86&&S.lively>=1){yield*playWith(new Toy('ball',clamp(P.x+P.dir*140,60,W.w-60),W.top+30,{life:6e4}),16)}else{label='hopping about';for(let i=0;i<3&&P.on==null;i++){P.vy=-250;P.dir=i%2?-P.dir:P.dir;yield*drop(P.dir*70);prio=0;Soft.play('crunch',{own:true,v:.4})}}}
