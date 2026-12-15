@@ -23,6 +23,39 @@ const STEPS=[
   [/\b(plan|organi[sz]e|decide|research|figure out|think|sort)\b/i,['Write three words about it. Any three.','Write down the question you need to answer.','Open an empty note.']]];
 const stepsFor=t=>(STEPS.find(s=>s[0].test(t))||[0,['Open the one thing you need for it.','Find where it is.','Write down what “done” looks like, in five words.']])[1];
 
+// ---- break it up: four small steps, in the order you would do them ----
+const BREAKS=['Open a reply and write what you want to say in one line|Write the rest, short and plain|Read it once, out loud|Send it',
+  'List one title for each slide|Fill in the slides, rough|Add only the pictures you need|Run through it once',
+  'Write three bullet points: what it has to say|Write an ugly first draft|Fix the big problems|Read it once more and send or save it',
+  'Write down the one thing you need from the call|Find the number|Make the call|Note what was agreed',
+  'List the topics|Study the hardest topic first|Test yourself without the notes|Go over what you missed',
+  'Skim the headings|Read the first half|Read the rest|Write three lines about it',
+  'Pick one spot to start with|Throw away what is rubbish|Put everything else back|Wipe it down',
+  'Gather the papers and logins|Fill in the easy parts|Do the hard parts|Check it and send it',
+  'Find the booking page or number|Pick two times that suit you|Book it|Put it in your calendar',
+  'Write down what should happen when it works|Find where the problem or change is|Make the smallest change|Try it and fix what breaks',
+  'Collect two examples you like|Make a rough version|Improve the weakest part|Export it and share it',
+  'Put your kit on|Warm up for five minutes|Do the main part|Cool down and have some water',
+  'List what you need|Check what you already have|Order or buy it|Put it away',
+  'Write down the question|Collect what you already know|List two or three options|Pick one and write the next action'];
+const breakDown=t=>{const i=STEPS.findIndex(s=>s[0].test(t));return(i<0?'Write down what done looks like|Do the easiest part|Do the main part|Check it and finish':BREAKS[i]).split('|')};
+const nextStep=t=>(t?.sub||[]).find(s=>!s.done);
+
+// ---- the day on a clock: your things in the free time between meetings, with short breaks ----
+const LENGTHS=[15,25,45,60,90];
+function layDay(list,events,from,end){const ceil=t=>Math.ceil(t/3e5)*3e5,busy=(events||[]).filter(e=>!e.all&&e.end>from).sort((a,b)=>a.start-b.start);let t=ceil(from);
+  return list.map(b=>{const len=b.m*6e4;for(const e of busy)if(t<e.end&&t+len>e.start)t=ceil(e.end);const x={...b,from:t,to:t+len,late:t+len>end};t+=len+(b.m>=45?10:5)*6e4;return x})}
+function dayList(S,busy){const pl=planOf(S,busy),out=[],live=(S.todos||[]).filter(liveTodo);
+  const rank=t=>t.id==S.first?0:pl[t.id]?1:2;
+  for(const t of[...live].sort((a,b)=>rank(a)-rank(b)||(a.due||'9').localeCompare(b.due||'9'))){const x=pl[t.id];if(x&&!x.today)continue;
+    let left=x?x.today:t.est?Math.min(t.est,60):25;while(left>0&&out.length<10){const m=left>60?50:LENGTHS.find(l=>l>=left)||60;out.push({id:t.id,m});left-=m}}
+  const tr=(S.trips||[]).find(t=>t.stops.some(s=>!s.done)),st=tr&&tr.stops.find(s=>!s.done);
+  if(st&&out.length<10&&!live.some(t=>t.stop==st.id))out.push({trip:tr.id,stop:st.id,t:st.t,m:25});
+  return out}
+const blockName=(S,b)=>{if(!b.id)return b.t;const t=(S.todos||[]).find(t=>t.id==b.id);if(!t)return b.t||'';const n=nextStep(t);return n?`${t.t}: ${n.t}`:t.t};
+const blockDone=(S,b)=>b.done||(b.id?!(S.todos||[]).some(t=>t.id==b.id&&!t.done):(S.trips||[]).some(t=>t.id==b.trip&&t.stops.some(s=>s.id==b.stop&&s.done)));
+const daySched=S=>S.sched?.day==dayKey()?S.sched.blocks:null;
+
 // ---- deadlines: spread what is left over the days that have room, and finish a day early when possible ----
 const roomOn=(S,busy,k)=>{const full=Math.max(60,((S.dayEnd||18)-(S.dayStart||9))*60),b=(busy||{})[k]||0;return Math.max(0,Math.min(300,(full-b)*.6))};
 const isWeekend=k=>[0,6].includes(new Date(k+'T12:00').getDay());

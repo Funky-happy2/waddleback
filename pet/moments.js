@@ -39,7 +39,7 @@ class Mini extends Pen{constructor(r,o){super({stage:'chick',colour:r[1],outfit:
   // Every frame: go where you were told, jump when told, otherwise do what you were doing.
   tick(dt){if(this.y<ground()||this.v<0){this.v+=1500*dt;this.y+=this.v*dt;if(this.y>=ground()){this.y=ground();this.v=0}}else this.y=ground();
     if(this.to!=null){const d=this.to-this.x;if(Math.abs(d)<3){this.to=null;this.set(this.rest||'idle')}else{this.dir=d>0?1:-1;this.set(this.sp>170?'chase':'waddle');this.x+=Math.sign(d)*Math.min(Math.abs(d),this.sp*S.size*dt)}}else if(!/waddle|chase/.test(this.anim)){if(this.step(dt)&&this.once){this.once=false;this.set('idle')}return this.paint()}else this.set('idle');this.step(dt);this.paint()}
-  paint(){this.cv.hidden=full||!!S.quiet;this.draw();if(this.bye&&(this.x<-70||this.x>W.w+70)){this.cv.remove();VIS.splice(VIS.indexOf(this),1)}}
+  paint(){this.cv.hidden=full;this.draw();if(this.bye&&(this.x<-70||this.x>W.w+70)){this.cv.remove();VIS.splice(VIS.indexOf(this),1)}}
   hop(h=300){if(this.y>=ground())this.v=-h}act(a){this.to=null;this.set(a);this.f=0;this.once=true}
   go(x,sp=110,rest='idle'){this.to=x;this.sp=sp;this.rest=rest}}
 const visFrame=dt=>{for(const v of[...VIS])v.tick(dt)};

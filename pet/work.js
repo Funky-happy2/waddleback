@@ -58,9 +58,10 @@ N.look=r=>{if(!looking)return;if(r.reading){looking.reading=true;return}if(r.sto
 
 // ---- typing along: the Mac only tells us how many keys were pressed, never which. Your penguin taps once per key, six a second at most, so it stays light ----
 let keyRun=0,taps=0;
-const typingNow=()=>S.typing!==false&&keyRun>=5&&now-lastKey<1500&&P.stage!='egg'&&!Music.on;
+const typingNow=()=>S.typing!==false&&keyRun>=5&&now-lastKey<1500&&P.stage!='egg';
 function*typeAlong(){label='typing along with you';taps=0;P.set('typing');let side=0,down=0,rest=0;
-  while(now-lastKey<4e3&&!Music.on&&!pending.length&&!hushed()&&!(riding()&&!aboard)){
+  // It is silent, so it carries on in quiet and work mode too. Only full screen or a call sends it away.
+  while(now-lastKey<4e3&&!pending.some(p=>!S.work&&!S.quiet||essential(p.k))&&!(hushed()&&!S.quiet)&&!(riding()&&!aboard)){
     if(down>0){if((down-=dt)<=0){P.f=side?0:2;rest=.07}}
     else if(rest>0)rest-=dt;
     else if(taps>0){taps--;side=1-side;P.f=side?1:3;down=.09}

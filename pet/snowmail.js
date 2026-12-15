@@ -2,7 +2,7 @@
 let postbag=[];
 const FROM=v=>v.from?`${v.from}'s ${v.name}`:v.name;
 N.post=v=>{if(P.stage=='egg')return;
-  if(v.k=='sent'){if(v.what=='fish'&&S.fish>0){S.fish--;save()}fx(v.what=='fish'?FISH(26):ENVELOPE,P.x,P.y-P.tall*.8,{dx:140,dy:-120,ms:1500});chirp([880,1320],.04);if(v.what!='wave'&&v.to&&prio<2&&!T.focus&&!hushed()&&!guest){hush();run(carry(clean(v.to,20),v.what),2)}return}
+  if(v.k=='sent'){if(v.what=='fish'&&purse(S)>0){S.spent++;save()}fx(v.what=='fish'?FISH(26):ENVELOPE,P.x,P.y-P.tall*.8,{dx:140,dy:-120,ms:1500});chirp([880,1320],.04);if(v.what!='wave'&&v.to&&prio<2&&!T.focus&&!hushed()&&!guest){hush();run(carry(clean(v.to,20),v.what),2)}return}
   if(v.k=='bad'||v.k=='notmine'||v.k=='mine'||v.k=='already'){hush();say({bad:'I couldn’t read that Snowmail. Ask them to send it again.',notmine:'That Snowmail is for somebody else, so I can’t open it.',mine:'That’s your own invitation. Send it to a friend!',already:`You and ${clean(v.name,20)} are friends already.`}[v.k],{secs:9});return}
   v.name=clean(v.name,20)||'Friend';
   if(v.k=='friends'||v.k=='yes'){bump('friend');queue('pal'+v.name,()=>newPal(v));return}

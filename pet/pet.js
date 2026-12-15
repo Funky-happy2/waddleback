@@ -8,7 +8,7 @@ const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:''
   fish:3,fed:0,food:40,foodAt:0,start:{},startHide:false,log:{},briefs:true,helloDay:'',byeDay:'',hungryDay:'',clips:false,
   restMin:90,restLen:5,waterGoal:8,careFrom:7,careTo:23,next:{},gcal:false,gsync:false,follow:true,ideaDay:'',ideas:0,lateDay:'',mile:0,backAt:0,
   rounds:4,longMin:15,autoNext:true,music:{kind:'lofi',vol:.6,rain:0,waves:0,fire:0,wind:0,auto:false},
-  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,work:false,party:true,
+  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,work:false,sched:null,party:true,
   xp:0,presents:0,own:null,spent:0,unlockAll:false,goals:{day:'',paid:[]},badges:{},decor:{},tot:{},post:false,
   mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{},typing:true,workFirst:true,checkMin:45,doing:null,playUntil:0,half:'',hopOff:'',dueTold:{},moved:false};
 const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();if(!S.moved){S.moved=true;if(S.stretchMin==60)S.stretchMin=45}S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
@@ -32,14 +32,31 @@ class Pen{
   strip(a=this.anim){return this.stage=='egg'||a=='hatch'?'hatch':a=='growUp'?a:this.stage+'_'+a}
   set(a,f=0){if(this.anim!=a||f!=null&&f!==this.f&&!FPSLOOP[a]){this.anim=a;this.f=f||0;this.ft=0}}
   step(dt){if(this.hold||!FPS[this.anim])return false;this.ft+=dt*FPS[this.anim];let end=false;while(this.ft>=1){this.ft--;this.f++;if(this.f>7){this.f=0;end=true}}return end}
+  // Signs of life while it stands about: breathing, and now and then a tiny hop, a wiggle, a breath cloud or a turn
+  // towards the mouse. Silent and on the spot. In work and quiet mode it only breathes.
+  life(){
+    const a=this.anim,o={y:0,r:0,s:1};
+    if(this.stage=='egg'||this.hold||!/^(idle|sleep|listen|focus|thinking|huddle)$/.test(a)){this.tic=null;return o}
+    o.s=1+Math.sin(now/(a=='sleep'?620:390)+(this===P?0:2))*(a=='sleep'?.022:.016);
+    if(a!='idle'||S.quiet||S.work&&this===P){this.tic=null;return o}
+    const gap=()=>now+rnd(4,8)*1e3/(S.lively||1);this.ticAt||=gap();
+    if(now>this.ticAt){this.ticAt=gap();this.tic={k:pick(['hop','wiggle','puff','look'].filter(k=>k!=this.tic?.k)),at:now}
+      if(this.tic.k=='look'&&Math.abs(M.x-this.x)>this.half)this.dir=M.x>this.x?1:-1;
+      if(this.tic.k=='puff')fx('<svg width="14" height="11"><ellipse cx="7" cy="5.5" rx="5.5" ry="4" fill="#fff" opacity=".85"/></svg>',this.x+this.dir*this.half*.35-7,this.y-this.tall*.62,{dx:this.dir*20,dy:-16,ms:900})}
+    const c=this.tic;if(!c)return o;const t=(now-c.at)/(c.k=='wiggle'?620:460);
+    if(t>=1)return o;
+    if(c.k=='hop'){const h=Math.sin(Math.PI*t);o.y=-9*h*S.size;o.s*=1+.05*h-.06*(t<.15||t>.85)}
+    if(c.k=='wiggle')o.r=Math.sin(t*Math.PI*4)*4.5*(1-t);
+    return o}
+  get moving(){return !!this.tic&&now-this.tic.at<650&&(this.tic.k=='hop'||this.tic.k=='wiggle')}
   draw(){
     let L=null;const n=this.strip();
     if(this.anim=='idle'&&this.stage!='egg'&&!(S.work&&this===P)){const dx=M.x-this.x,dy=M.y-(this.y-this.tall*.6),d=Math.hypot(dx,dy)||1,m=Math.min(1,d/90);L={x:Math.round(dx/d*m*3)/3*this.dir,y:Math.round(dy/d*m*3)/3}}
     const key=[n,this.f,this.dir,this.colour,JSON.stringify(this.outfit),phonesOn(this),L?.x,L?.y].join();
     if(key!=this.key&&drawPenguin(this.g,n,this.f,this.dir,colourOf(this.colour),/_(listen|study|dance)$/.test(n)?{...this.outfit,head:'',glasses:''}:phonesOn(this)?{...this.outfit,head:'headphones'}:this.outfit,L))this.key=key;
     if(this.sink||this._c){this._c=this.sink;this.cv.style.clipPath=this.sink?`inset(0 0 ${((12+this.sink/this.k)/(CH+PAD)*100).toFixed(1)}% 0)`:''}      // standing in deep snow
-    const grip=this.anim=='pickedUp',k=this.k,ox=CW/2,oy=grip?32:BASE;
-    this.cv.style.transform=`translate(${(this.x-ox).toFixed(1)}px,${(this.y+(this.sink||0)-BASE-PAD).toFixed(1)}px) scale(${k*this.big},${k*this.big*(1-(this.bob||0))})`+(grip?` translateY(${BASE-32}px)`:'');
+    const grip=this.anim=='pickedUp',k=this.k,ox=CW/2,oy=grip?32:BASE,l=this.life();
+    this.cv.style.transform=`translate(${(this.x-ox).toFixed(1)}px,${(this.y+l.y+(this.sink||0)-BASE-PAD).toFixed(1)}px) rotate(${l.r.toFixed(1)}deg) scale(${k*this.big},${k*this.big*(1-(this.bob||0))*l.s})`+(grip?` translateY(${BASE-32}px)`:'');
   }
   hit(mx,my){                                                // is the cursor over an opaque pixel?
     const k=this.k*this.big,oy=this.anim=='pickedUp'?32:BASE,px=(mx-this.x)/k+CW/2,py=(my-this.y)/k+oy+PAD;
@@ -177,7 +194,7 @@ const hushSounds=()=>{if(!S.sound||S.softMute)Soft.stopPurr();syncMusic()};
 const syncMusic=()=>{const go=wantMusic&&S.sound&&!S.musicMute&&!(mic&&S.quietCalls)&&P.stage!='egg';if(go)Music.play(S.music);else Music.stop();dress();status()};
 function music(v){wantMusic=v;if(v&&(S.musicMute||!S.sound)){S.musicMute=false;S.sound=true;save()}syncMusic();if(v&&prio<2&&!hushed()){hush();run(vibe(5),1)}}
 const NOTE=()=>`<span style="color:${pick(['#6db3d6','#ff9f43','#e58fa6','#8fc7a0'])}">${pick(['♪','♫'])}</span>`;
-function*vibe(secs){label='listening to music';const a=has('listen')?'listen':'idle';P.set(a);let last=-1;try{for(let t=0;t<secs&&Music.on&&!(riding()&&!aboard&&prio<1);t+=dt){const b=Music.beat();if(b==null){P.step(dt*.4);yield;continue}
+function*vibe(secs){label='listening to music';const a=has('listen')?'listen':'idle';P.set(a);let last=-1;try{for(let t=0;t<secs&&Music.on&&!typingNow()&&!(riding()&&!aboard&&prio<1);t+=dt){const b=Music.beat();if(b==null){P.step(dt*.4);yield;continue}
     const k=b%1;if(a=='listen'){P.f=Math.floor(b%2*4);}else{P.step(dt);P.bob=Math.max(0,.055*Math.cos(k*6.283))}
     const n=Math.floor(b);if(n!=last){last=n;if(n%2==0&&Math.random()<.6)fx(NOTE(),P.x+rnd(-.7,.5)*P.half,P.y-P.tall*.95,{dx:rnd(-18,18),dy:-38,ms:1700})}yield}}finally{P.bob=0}}
 const hostOf=s=>String(s).trim().toLowerCase().replace(/^[a-z]+:\/\//,'').replace(/^www\./,'').split(/[\/?#:]/)[0];
@@ -242,16 +259,17 @@ function*myDay(){label='showing your day';if(!S.cal&&!S.gcal&&!S.gsync&&!evs.len
     face(P,x);P.set('slide');chirp([660,880,1100],.035);prio=4;const top=ground()-58;for(let t=0;t<.25;t+=dt){P.y+=(top-P.y)*Math.min(1,dt*18);P.step(dt);yield}P.y=top;while(Math.abs(P.x-x)>6){P.x+=P.dir*Math.min(420*S.size*dt,Math.abs(P.x-x));P.step(dt);yield}yield*play(P,'wake');
     floesUntil=now+14e3;P.set('idle');while(now<floesUntil&&bub){P.step(dt);yield}floes([]);yield*drop(0)}finally{floes([])}}
 function*booked(b){label='celebrating';say(`New booking: ${b.title}\n${new Date(b.start).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}, ${hm(b.start)}`,{secs:30,buttons:[['Nice',()=>heart()]]});chirp([880,1175,1480]);yield*play(P,'done',2)}
-// ---- feeding: finishing things catches fish, fish make it grow ----
+// ---- feeding: finishing things earns coins, food bought with them makes it grow ----
 const bump=(k,n=1)=>{const d=S.log[dayKey()]??={};const old=d[k]||0;d[k]=old+n;counted(k,n,old);const ks=Object.keys(S.log).sort();while(ks.length>90)delete S.log[ks.shift()]};
-const earn=n=>{S.fish+=n;bump('fish',n);gain(n*10);fx(FISH(30),P.x-15,P.y-P.tall*1.05,{dy:-40,ms:1700});save()};
+const earn=n=>{S.fish+=n;bump('fish',n);gain(n*10);fx(COIN(24),P.x-12,P.y-P.tall*1.05,{dy:-40,ms:1700});save()};
 const did=k=>{if(!S.start[k]){S.start={...S.start,[k]:true};setTimeout(()=>earn(2),900);save()}};
-function feed(k){if(P.stage=='egg')return;const food=FOODS[k]||FOODS.fish,id=FOODS[k]?k:'fish',f=foodNow(S);if(S.fish&&S.fish<food.cost)return say(`${food.name} costs ${food.cost} fish.\nWe have ${S.fish}.`,{secs:5});if(!S.fish)return say(todo().length?'No fish left. Finish a to-do and I will catch one.':'No fish left. Finish a focus session or a to-do and I will catch some.',{secs:6});if(f>=96)return say('So full! Save it for later.',{secs:4});
-  S.fish-=food.cost;S.fed+=food.cost;S.food=Math.min(100,f+food.fill);S.foodAt=Date.now();did('feed');bump('fed');save();if(prio<3)run(eat(id),2)}
+function feed(k){if(P.stage=='egg')return;const food=FOODS[k]||FOODS.fish,id=FOODS[k]?k:'fish',f=foodNow(S),have=purse(S);
+  if(have<food.cost)return say(have?`${food.name} costs ${coins(food.cost)}.\nWe have ${have}.`:todo().length?'No coins yet.\nTick off a to-do and we’ll earn some.':'No coins yet.\nFinish one small thing and we’ll earn some.',{secs:6});
+  S.spent+=food.cost;S.fed+=food.cost;S.food=Math.min(100,f+food.fill);S.foodAt=Date.now();did('feed');bump('fed');save();if(prio<3)run(eat(id),2)}
 function*eat(id='fish'){label='eating';if(bub)hush();const e=document.createElement('div');e.className='fx';e.innerHTML=foodArt(id,id=='fish'?34:30);document.body.append(e);P.set('greet');
   try{const s=P.dir,x1=P.x+s*P.half*.15,y1=P.y-P.tall*.62;for(let t=0;t<.7;t+=dt){const k=t/.7;e.style.transform=`translate(${P.x+s*110*(1-k)+(x1-P.x)*k-17}px,${y1-110*Math.sin(Math.PI*(1-k)*.5)*(1-k*.3)*(1-k)-70*k*(1-k)-10}px) rotate(${s*k*70}deg) scale(${1-k*.35})`;P.step(dt);yield}}finally{e.remove()}
   chirp([520,620,520]);yield*TASTE[id]();const left=GROWN-S.fed;
-  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left<=5?`Yum! ${left} more fish' worth and I'll be all grown up.`:pick(LINES[id]),{secs:4})}
+  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left<=5?`Yum! ${left} more coins' worth of food and I'll be all grown up.`:pick(LINES[id]),{secs:4})}
 // Every food has its own way of being enjoyed.
 const LINES={fish:['Yum!','Best fish ever.','More tomorrow?','You caught that for me?'],shrimp:['Crunchy!','Tiny and perfect.','Again! Again!'],squid:['So chewy.','That filled me right up.','I wrestled it. I won.'],pop:['Brrr! Brain freeze!','Cold. My favourite.','My beak is numb.'],cake:['A whole cake? For me?','Best day ever.','I’m saving the candle.']};
 function*munch(s,anim,every,f){P.set(anim);for(let t=0,h=every;t<s;t+=dt){P.step(dt);if((h+=dt)>every){h=0;f()}yield}}
@@ -261,12 +279,30 @@ const TASTE={
   *squid(){Soft.play('brush',{x:P.x});yield*munch(2,'petted',.3,()=>Show.ring(P.x,P.y-P.tall*.45,70*S.size,'#d9a3e0',.5))},
   *pop(){yield*munch(.8,'petted',.4,()=>heart());chirp([1500,1300,1100,900],.03);yield*munch(1.5,'error',.12,()=>Show.puff(P.x+rnd(-30,30),P.y-P.tall*.9,3,70))},
   *cake(){Show.confetti(P.x,P.y-P.tall*.7,70);Show.ring(P.x,P.y-P.tall*.4,200*S.size,'#ffd35c');chirp([784,988,1175,1568],.06);yield*munch(2.4,'done',.25,()=>heart())}};
+// ---- the day plan: made on request, then the penguin calls each block when its time comes ----
+function scheduleDay(o){
+  if(o.do=='add'){const t=clean(o.s,200),m=clamp(+o.m||25,5,180);if(!t)return;const n={id:uid(),t,done:false,est:m};S.todos.push(n);did('todo');heart();if(!daySched(S)){save();status();return}o={do:'push',id:n.id,m}}
+  let l=daySched(S)||[];const cl=Date.now(),end=Math.max(new Date().setHours(S.dayEnd||18,0,0,0),cl+36e5);
+  if(o.do=='clear'){S.sched=null;save();return}
+  if(o.do=='make')l=dayList(S,busy);
+  else if(o.do=='push')l=[...l,{id:o.id,m:o.m}];
+  else{const i=l.findIndex(b=>b.k==o.k);if(i<0)return;
+    if(o.do=='drop')l.splice(i,1);
+    if(o.do=='len')l[i]={...l[i],m:clamp(+o.m||25,5,180)};
+    if(o.do=='up'&&i>0)[l[i-1],l[i]]=[l[i],l[i-1]];
+    if(o.do=='down'&&i<l.length-1)[l[i+1],l[i]]=[l[i],l[i+1]]}
+  const over=l.filter(b=>blockDone(S,b)&&b.from<cl),open=l.filter(b=>!over.includes(b));
+  S.sched={day:dayKey(),blocks:[...over,...layDay(open,evs,cl,end).map(b=>({...b,t:b.id?S.todos.find(t=>t.id==b.id)?.t:b.t,k:b.k||uid(),told:false}))]};save()}
+function schedTick(cl){const b=(daySched(S)||[]).find(b=>!b.told&&!blockDone(S,b)&&cl>=b.from&&cl<b.from+6e5);if(!b||T.focus||hushed()||P.stage=='egg')return;b.told=true;save();
+  queue('run-sched'+b.k,function*(){label='reminding you';const name=blockName(S,b);let ans=false;const on=f=>()=>{ans=true;f()};
+    say(`Time for this${you()}:\n${name}\n${b.m} minutes, until ${hm(b.to)}.`,{secs:120,buttons:[['Start',on(()=>{working=b.id?S.todos.find(t=>t.id==b.id)?.t||'':b.t;T.work=b.id||'';startFocus(b.m)})],['In 10 min',on(()=>{b.from+=6e5;b.to+=6e5;b.told=false;save()})],['Skip',on(()=>{b.done=true;save()})]]});
+    chirp([660,880]);P.set('reminder');while(bub&&!ans&&!urgent()){P.step(dt);yield}})}
 // ---- daily check-ins ----
 const list=n=>`${n} to-do${n==1?'':'s'}`,mins=m=>m<60?`${m} min`:`${m/60|0} h${m%60?` ${m%60} min`:''}`;
 function*hello(){label='saying good morning';const n=todo().length,e=later().find(e=>e.start>Date.now()),h=new Date().getHours();
   say(`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}${you()}!\n${[nextUp()&&S.first==nextUp().id?`You wanted to start with “${nextUp().t}”.`:n?`${list(n)} on your list.`:'Your list is clear.',e?`Next: ${e.title} at ${hm(e.start)}.`:''].filter(Boolean).join(' ')}`,{secs:90,buttons:nextUp()?[['Start with me',()=>getGoing()],['See my day',()=>panel('home')],['Later']]:[['See my day',()=>panel('home')],['Thanks']]});chirp([660,880,1100]);yield*play(P,'greet',2)}
-let goodbye=function*(){label='wrapping up the day';const d=S.log[dayKey()]||{},n=todo().length;say(`Nice work today${you()}!\n${[d.done&&`${d.done} done`,d.focus&&`${mins(d.focus)} focused`,d.fish&&`${d.fish} fish caught`].filter(Boolean).join(', ')}.${n?` ${list(n)} can wait until tomorrow.`:''}${(e=>e?`\nTomorrow starts with ${e.title} at ${hm(e.start)}.`:'')(tomorrow())}`,{secs:90,buttons:[['See progress',()=>panel('progress')],['Good night']]});chirp([880,740,660]);yield*play(P,'done',2)};
-function*hungry(){label='hoping for a fish';say(S.fish?`Got a fish${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and I'll catch a fish.",{secs:60,buttons:[S.fish?['Feed me',()=>feed()]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
+let goodbye=function*(){label='wrapping up the day';const d=S.log[dayKey()]||{},n=todo().length;say(`Nice work today${you()}!\n${[d.done&&`${d.done} done`,d.focus&&`${mins(d.focus)} focused`,d.fish&&`${coins(d.fish)} earned`].filter(Boolean).join(', ')}.${n?` ${list(n)} can wait until tomorrow.`:''}${(e=>e?`\nTomorrow starts with ${e.title} at ${hm(e.start)}.`:'')(tomorrow())}`,{secs:90,buttons:[['See progress',()=>panel('progress')],['Good night']]});chirp([880,740,660]);yield*play(P,'done',2)};
+function*hungry(){label='hoping for a snack';say(purse(S)?`Snack time${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and we'll earn a coin.",{secs:60,buttons:[purse(S)?['Feed me',()=>feed()]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
 let lastSoft=-6e5;const soft=(k,g)=>{lastSoft=now;queue(k,g)};
 function*ask2(l,a,text,buttons,times=2){label=l;say(text,{secs:75,buttons});chirp([660,880]);yield*play(P,a,times);P.set('idle');while(bub&&!urgent()){P.step(dt);yield}}
 function welcome(s){if(!S.follow||S.stage=='egg'||prio>1||hushed()||Date.now()-S.backAt<72e5||S.helloDay!=dayKey())return;S.backAt=Date.now();save();const e=later().find(e=>e.start>Date.now()&&e.start-Date.now()<36e5);
@@ -276,7 +312,7 @@ function follow(cl){if(!S.follow||!S.named||hushed()||T.focus||bub||pending.leng
   for(const e of evs){const k=e.id+e.start+'end';if(!e.all&&(e.url||e.people)&&!told.has(k)&&e.end<=cl&&cl-e.end<24e4&&e.end-e.start>=6e5&&e.end-e.start<144e5){told.add(k);if(soon(5))continue;
     return soft('after',()=>ask2('asking about your meeting','thinking',`${e.title} is done. Anything to remember from it?`,[['Write it down',()=>panel('home')],['All good',()=>heart()]]))}}
   if(now-lastSoft<6e5)return;const h=new Date().getHours(),t=dayKey();
-  for(const d of[7,30,100,200,365,730])if(S.hatchedAt&&S.mile<d&&cl-S.hatchedAt>=d*DAY&&cl-S.hatchedAt<(d+7)*DAY){S.mile=d;save();return soft('mile',function*(){label='celebrating';earn(5);say(`${d} days together${you()}!\nI got us 5 fish to celebrate.`,{secs:60,buttons:[['Best penguin ever',()=>{for(let i=0;i<5;i++)heart()}]]});chirp([660,880,1100,1320]);yield*play(P,'done',3)})}
+  for(const d of[7,30,100,200,365,730])if(S.hatchedAt&&S.mile<d&&cl-S.hatchedAt>=d*DAY&&cl-S.hatchedAt<(d+7)*DAY){S.mile=d;save();return soft('mile',function*(){label='celebrating';earn(5);say(`${d} days together${you()}!\nI saved us 5 coins to celebrate.`,{secs:60,buttons:[['Best penguin ever',()=>{for(let i=0;i<5;i++)heart()}]]});chirp([660,880,1100,1320]);yield*play(P,'done',3)})}
   const night=dayKey(cl-5*36e5);if((h>=23||h<4)&&S.lateDay!=night){S.lateDay=night;save();return soft('late',()=>ask2('getting sleepy','fallAsleep',`It's getting late${you()}. Shall we call it a day?`,[['Good night',()=>run((function*(){label='asleep';for(let t=0;t<600&&!pending.length;t+=dt){P.set('sleep');P.step(dt);yield}})(),2)],['A bit longer']],1))}
   if(S.ideaDay!=t){S.ideaDay=t;S.ideas=0}const n=later().find(e=>e.start>cl),g=n?(n.start-cl)/6e4:0,l=todo();
   if(S.ideas<2&&l.length&&g>=S.focusMin+S.meetMin+5&&g<240&&!later().some(e=>e.start<=cl)&&!told.has('gap'+n.start)){told.add('gap'+n.start);S.ideas++;save();const x=l[0];
@@ -291,7 +327,8 @@ let toDesk=true;const essential=k=>/^(focus|timer|rest|resting|stretch|water|dec
 function*atDesk(){label='sitting quietly';if(P.on!=null){P.vy=0;yield*drop(0);prio=0;label='sitting quietly'}
   if(toDesk){const x=W.w-P.half*1.15;yield*walk(P,x,200);P.dir=-1;toDesk=false}
   while(S.work&&!S.quiet){if(I.idle>=150&&!bub){yield*snooze(()=>I.idle<5||pending.some(p=>essential(p.k))||!S.work);continue}
-    P.set(Music.on?'listen':'idle');for(let t=0,e=rnd(9,16);t<e&&S.work;t+=dt){P.step(dt);yield}if(!Music.on){yield*play(P,'blink');P.set('idle')}}}
+    if(typingNow()){yield*typeAlong();continue}
+    P.set(Music.on?'listen':'idle');for(let t=0,e=rnd(4,8);t<e&&S.work&&!typingNow();t+=dt){P.step(dt);yield}if(!Music.on&&!typingNow()){yield*play(P,'blink');P.set('idle')}}}
 function workMode(){S.work=!S.work;save();status();hush();if(S.work){for(const t of[...TOYS])if(!t.man)t.gone();toDesk=true}finish();Show.snow(S.snow&&!S.work?snowRate():0);
   if(P.stage!='egg')say(S.work?'Work mode.\nI’ll sit quietly over here.':'Work mode off. Let’s play!',{secs:3})}
 function*ambient(){
@@ -299,8 +336,8 @@ function*ambient(){
     if(P.on==null&&P.x>W.w-P.half*.6)P.x=W.w-P.half*.6;
     if(isClosed(S)&&!T.focus&&!bub){label='asleep';yield*snooze(()=>!isClosed(S)||T.focus||Music.on||pending.length);continue}
     if(riding()&&!aboard)yield*board();
-    if(Music.on){yield*vibe(rnd(26,44));if(Music.on&&!Music.only&&!riding()||Music.on&&T.focus=='focus'&&Math.random()<.5)yield*grooves();continue}      // music: the headphones pose, with a little something now and then
     if(typingNow()){yield*typeAlong();continue}
+    if(Music.on){yield*vibe(rnd(26,44));if(Music.on&&!Music.only&&!riding()||Music.on&&T.focus=='focus'&&Math.random()<.5)yield*grooves();continue}      // music: the headphones pose, with a little something now and then
     if(T.focus=='focus'){label='focusing with you';yield*company(()=>T.focus!='focus'||Music.on||riding()&&!aboard||typingNow());continue}
     if(aiBusy()){label='thinking';yield*loop(P,'thinking',2,()=>!aiBusy());continue}
     if(I.idle>=150&&!bub){label='asleep';yield*snooze(()=>I.idle<5||pending.length||aiBusy());continue}
@@ -387,7 +424,7 @@ const N={
     if(c=='track')return Music.skip();
     if(c=='mix'){const m={...S.music};for(const k of['vol',...AMB.map(a=>a[0])])if(k in o.p)m[k]=clamp(+o.p[k]||0,0,1);if(KINDS.some(k=>k[0]==o.p.kind))m.kind=o.p.kind;if('auto'in o.p)m.auto=!!o.p.auto;S.music=m;if(Music.on){Music.set(m);dress()}save();status();return}
     if(c=='skipBreak'){if(T.focus=='break'){T.paused=false;if(T.rest)stopFocus();else{T.focus='';startFocus()}}return}
-    if(c=='focusOn'){const t=S.todos.find(t=>t.id==o.id);working=t?t.t:'';return startFocus()}
+    if(c=='focusOn'){const t=S.todos.find(t=>t.id==o.id);working=t?t.t:'';return startFocus(o.m)}
     if(c=='patch'){for(const k of Object.keys(o.p))if(k in DEF)S[k]=o.p[k];S.name=clean(S.name,20)||'Pip';S.you=clean(S.you,20);S.note=clean(S.note,80);S.colour=cleanColour(S.colour);S.outfit=cleanOutfit(S.outfit);S.size=clamp(+S.size||1,.6,1.8);S.snowAmount=clamp(+S.snowAmount||1,.2,2.5);if(['sound','musicMute','softMute','soft'].some(k=>k in o.p))hushSounds();if('snowAmount' in o.p||'snow' in o.p)Show.snow(S.snow?snowRate():0);
       for(const[k,a,b,z]of[['meetMin',1,60,5],['focusMin',1,180,25],['breakMin',1,60,5],['rounds',2,10,4],['dayStart',0,22,9],['dayEnd',1,24,18],['rescueMin',5,120,20],['focusGoal',0,720,120],['longMin',1,90,15],['stretchMin',0,480,45],['checkMin',0,480,45],['waterMin',0,480,90],['restMin',0,480,90],['restLen',1,60,5],['waterGoal',1,20,8],['careFrom',0,23,7],['careTo',1,24,23]])S[k]=clamp(Math.round(+S[k]),a,b),isNaN(S[k])&&(S[k]=z);
       P.colour=S.colour;dress();for(const k in CARE)if(CARE[k]in o.p)due(k);if('grow'in o.p)checkStage();nest();save();status();return}
@@ -405,6 +442,11 @@ const N={
     if(c=='bottle'||c=='cards'){if(P.stage=='egg')return;hush();return panel(c=='cards'?'postcard':c)}
     if(c=='bag'){hush();return panel('bag')}
     if(c=='feed')return feed(o.k);
+    if(c=='break'){const t=S.todos.find(t=>t.id==o.id);if(t){t.sub=breakDown(t.t).map(s=>({t:s,done:false}));save();status();heart()}return}
+    if(c=='subTick'){const t=S.todos.find(t=>t.id==o.id),s=t?.sub?.[o.i];if(!s)return;s.done=!s.done;if(s.done){heart();chirp([880,1175],.03)}save();status();if(s.done&&!t.done&&!nextStep(t))tick(t.id);return}
+    if(c=='subEdit'){const t=S.todos.find(t=>t.id==o.id);if(!t)return;const v=clean(o.s,120);t.sub||=[];if(o.i==null){if(v&&t.sub.length<12)t.sub.push({t:v,done:false})}else if(v)t.sub[o.i].t=v;else t.sub.splice(o.i,1);save();status();return}
+    if(c=='sched'){scheduleDay(o);return}
+    if(c=='tutorial')return post({t:'tutorial'});
     if(c=='seen'){if(!S.start.seen){S.start={...S.start,seen:true};save()}return}
     if(c=='pick')return run(pickOne(),2);
     if(c=='day')return run(myDay(),2);
@@ -439,7 +481,7 @@ addEventListener('mouseup',e=>{if(nd){if(lift[nd.key])falling[nd.key]={v:0,x:()=
   else if(P.stage=='egg')crack(6);else if(prio<3&&!hushed()){chirp();hush();panel('home');if(prio<2)run((function*(){label='saying hi';yield*play(P,pick(['greet','done']))})(),1)}
   hover()});
 // ---- frame loop ----
-function status(){macFocus();const age=S.hatchedAt?Math.floor((Date.now()-S.hatchedAt)/DAY)+1:0;post({t:'status',x:P.x,egg:S.stage=='egg',focus:T.focus,end:T.focus=='focus'||T.focus=='break'?Date.now()+T.end-now:0,paused:T.paused,left:T.left,pom:T.pom,long:T.long,flow:T.flow,total:T.focus=='focus'?T.mins:T.rest?S.restLen:T.brk,music:wantMusic,held:wantMusic&&!Music.on,track:Music.track,evs:later().slice(0,5),tom:later().length?null:tomorrow()||null,rest:T.rest,working,tiny:!!T.tiny,step:T.step,mate:mate?.who||'',asked:asked?.name||'',doing:doingNow(),duty:onDuty(),look:looked,busyDays:busy,line:[`day ${age}`,`level ${levelOf(S.xp).l}`,`${purse(S)} pebble${purse(S)==1?'':'s'}`,mailN!=null&&`${mailN} unread`].filter(Boolean).join(', '),next:(n=>n?`Next: ${n.title}, ${hm(n.start)}`:'')(later().find(e=>e.start>Date.now()))})}
+function status(){macFocus();const age=S.hatchedAt?Math.floor((Date.now()-S.hatchedAt)/DAY)+1:0;post({t:'status',x:P.x,egg:S.stage=='egg',focus:T.focus,end:T.focus=='focus'||T.focus=='break'?Date.now()+T.end-now:0,paused:T.paused,left:T.left,pom:T.pom,long:T.long,flow:T.flow,total:T.focus=='focus'?T.mins:T.rest?S.restLen:T.brk,music:wantMusic,held:wantMusic&&!Music.on,track:Music.track,evs:later().slice(0,5),tom:later().length?null:tomorrow()||null,rest:T.rest,working,tiny:!!T.tiny,step:T.step,mate:mate?.who||'',asked:asked?.name||'',doing:doingNow(),duty:onDuty(),look:looked,busyDays:busy,line:[`day ${age}`,`level ${levelOf(S.xp).l}`,coins(purse(S)),mailN!=null&&`${mailN} unread`].filter(Boolean).join(', '),next:(n=>n?`Next: ${n.title}, ${hm(n.start)}`:'')(later().find(e=>e.start>Date.now()))})}
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 let slow=0,last=performance.now(),off=Date.now()-performance.now();
 function secondly(){
@@ -448,7 +490,7 @@ function secondly(){
   if(P.stage=='egg')return;checkStage();
   if(T.focus&&!T.paused&&now>T.end){if(T.focus=='focus'){const tiny=T.tiny;T.focus=tiny?'':'done';queue('focus',tiny?tinyDone:focusDone)}else if(T.focus=='break'){T.focus='over';queue('focus',breakDone)}}
   const d=new Date,hm=d.toTimeString().slice(0,5),day=d.toDateString();
-  meetings(cl);timerTick(cl);wowTick(cl);if(rocksUntil&&now>rocksUntil){rocksUntil=0;nest()}nudge();coachTick(cl);if(!isClosed(S)){if(!S.work){checkIns();follow(cl)}care()}
+  meetings(cl);timerTick(cl);wowTick(cl);if(rocksUntil&&now>rocksUntil){rocksUntil=0;nest()}nudge();coachTick(cl);if(!isClosed(S)){if(!S.work){checkIns();follow(cl)}care();schedTick(cl)}
   if(!S.work&&I.idle>=1200&&canTrip())run(expedition(false),2);
   for(const b of S.bottles)if(!b.seen&&b.at<=cl&&I.idle<60&&label!='rolling in a bottle')queue('b'+b.id,()=>washedUp(b));
   if(S.todos.some(t=>t.done&&cl-t.at>DAY)){S.todos=S.todos.filter(t=>!t.done||cl-t.at<DAY);save()}
@@ -476,10 +518,10 @@ function frame(t){
     Show.frame(dt);coachFrame(dt);giftFrame(dt);decorFrame();homeFrame(dt);playFrame(dt);momentFrame(dt);P.draw();guest?.draw();layout();if(hitNow||game||TOYS.length||Math.abs(M.x-P.x)<240)hover();
   }catch(e){post({t:'log',s:String(e)+' '+e.stack});finish();if(++errs>50)return}
   // run at full speed only while something is moving
-  const busy=Show.big||momentBusy()||game||nd||Object.keys(falling).length||playing()||Show.loose||calling||mate&&!mate.sat||landed&&landed.n<3||drag||guest||bub||/fall|slide|waddle|chase|petted/.test(P.anim)||P.big!=1;
+  const busy=Show.big||momentBusy()||game||nd||Object.keys(falling).length||playing()||Show.loose||calling||mate&&!mate.sat||landed&&landed.n<3||drag||guest||bub||P.moving||/fall|slide|waddle|chase|petted/.test(P.anim)||P.big!=1;
   busy?requestAnimationFrame(frame):setTimeout(()=>requestAnimationFrame(frame),label=='asleep'?110:40);
 }
-function*calm(){label='resting quietly';P.set('idle');while(S.quiet){if(Music.on){yield*vibe(5);P.set('idle');continue}for(let t=0,e=rnd(3,6);t<e&&S.quiet;t+=dt){P.step(dt);yield}yield*play(P,'blink');P.set('idle')}}
+function*calm(){label='resting quietly';P.set('idle');while(S.quiet){if(typingNow()){yield*typeAlong();continue}if(Music.on){yield*vibe(5);P.set('idle');continue}for(let t=0,e=rnd(3,6);t<e&&S.quiet&&!typingNow();t+=dt){P.step(dt);yield}if(!typingNow()){yield*play(P,'blink');P.set('idle')}}}
 window.N=N;
 initArt().then(()=>{P=new Pen({x:W.w*.6,y:ground(),stage:S.stage,colour:S.colour,outfit:S.outfit});now=last=performance.now();for(const k in CARE)if(!(S.next[k]>Date.now()))due(k,Math.min(every(k),9e5));
   post({t:'ready'});setTimeout(()=>{P.x=S.stage=='egg'?W.w*.5:W.w*.6;P.y=ground();if(S.own==null)creditPast();nest();status();if(S.presents)setTimeout(dropGift,S.shown?6e3:28e3);if(S.snow)Show.snow(snowRate());if(!S.shown&&!hushed())setTimeout(()=>run(S.stage=='egg'&&!S.hatch?arrival():grand(S.named?'Ta-da! I can do that any time. It’s in my menu.':''),5),900);else if(S.stage=='egg')say('Something is inside… type or click to help it hatch!',{secs:15});else if(!S.named)askName();requestAnimationFrame(frame)},120);setInterval(status,6e4)});

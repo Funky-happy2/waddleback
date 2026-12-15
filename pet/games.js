@@ -17,7 +17,7 @@ const stopGame=()=>!game||game.quit||T.focus=='focus'||hushed()||urgent();
 function*playGame(k){yield*floorFirst();prio=3;Show.sky(0);label='playing '+GAMES[k].toLowerCase();hush();for(const t of[...TOYS])if(t.k!='pebble'&&!t.man)t.gone();const G=game={k,quit:false,props:[],score:0};let out=null;
   try{out=yield*RULES[k](G)}finally{for(const c of G.props)c.e?.remove();for(const t of[...TOYS])if(t.mine)t.gone();game=null;signEl.hidden=true;P.big=1;if(P.on==null&&!drag)P.y=ground();hover()}
   if(!out||G.quit&&!out.n)return;const best=out.n>(S.best[k]||0);if(best)S.best={...S.best,[k]:out.n};const prize=Math.min(5,out.fish||0);S.tot.games=(S.tot.games||0)+1;if(prize)earn(prize);save();prio=2;
-  let again=false;say(`${out.say}\n${best&&out.n?'A new best! ':''}${prize?`${prize} fish for us.`:''}`.trim(),{secs:14,buttons:[['Again',()=>again=true],['Done']]});if(best&&out.n){chirp([660,880,1100,1320]);fx('<img src="art/i_trophy.webp" style="width:52px;filter:none">',P.x-26,P.y-P.tall-30,{ms:2400})}yield*play(P,out.lost?'petted':'done',2);P.set('idle');while(bub&&!again){P.step(dt);yield}if(again)setTimeout(()=>run(playGame(k),3))}
+  let again=false;say(`${out.say}\n${best&&out.n?'A new best! ':''}${prize?`${coins(prize)} for us.`:''}`.trim(),{secs:14,buttons:[['Again',()=>again=true],['Done']]});if(best&&out.n){chirp([660,880,1100,1320]);fx('<img src="art/i_trophy.webp" style="width:52px;filter:none">',P.x-26,P.y-P.tall-30,{ms:2400})}yield*play(P,out.lost?'petted':'done',2);P.set('idle');while(bub&&!again){P.step(dt);yield}if(again)setTimeout(()=>run(playGame(k),3))}
 const addPic=(G,...a)=>{const c=picProp(...a);G.props.push(c);return c};
 // The side with more room for a run-up gets the goal on the far end.
 const farSide=()=>P.x<W.w/2?-1:1;

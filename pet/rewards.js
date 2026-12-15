@@ -1,19 +1,20 @@
-// Levels, presents, daily goals, the pebble shop and badges. Shared by the pet, the panel and Settings.
+// Levels, presents, daily goals, the coin shop and badges. Shared by the pet, the panel and Settings.
 // House rules: nothing is ever taken away, nothing is for sale, and missing a day costs nothing.
 const ITEM={beanie:'Beanie',bobble:'Bobble hat',party:'Party hat',crown:'Crown',flower:'Flower',scarfRed:'Red scarf',scarfStripe:'Striped scarf',bowtie:'Bow tie',cap:'Cap',bucket:'Bucket hat',sailor:'Sailor hat',glasses:'Classic glasses',gRound:'Thin round glasses',gAmber:'Amber glasses',gForest:'Green glasses',backpack:'Blue backpack',rucksack:'Teal rucksack',satchel:'Satchel',sling:'Sling bag'};
 const STARTERS=['beanie','scarfRed','glasses','backpack'],PRIZES=Object.keys(ITEM).filter(i=>!STARTERS.includes(i));
 const slotOf=i=>HEADWEAR.includes(i)?'head':NECK.includes(i)?'neck':GLASSES.includes(i)?'glasses':'back',owns=(S,i)=>!!S.unlockAll||STARTERS.includes(i)||(S.own||[]).includes(i);
 const xpFor=l=>Math.min(300,40+25*(l-1));                        // points from level l to the next
 const levelOf=xp=>{let l=1;while(xp>=xpFor(l)){xp-=xpFor(l);l++}return{l,at:xp,of:xpFor(l)}};
-const purse=S=>Math.max(0,(S.pebbles||0)-(S.spent||0));
+// Coins buy everything. `fish` holds coins earned by doing things and `pebbles` the bonus coins (and the nest's size).
+const purse=S=>Math.max(0,(S.fish||0)+(S.pebbles||0)-(S.spent||0)),coins=n=>`${n} coin${n==1?'':'s'}`;
 
 // ---- three small goals a day, the same three all day ----
-const GOALS=[['done',3,'Tick off 3 to-dos'],['focus',25,'Focus for 25 minutes'],['water',4,'Drink 4 glasses of water'],['stretch',2,'Stand up twice'],['rest',1,'Take a proper break'],['fed',1,'Feed me a fish'],['pet',1,'Pet me'],['done',1,'Finish one thing'],['breathe',1,'Breathe with me']];
+const GOALS=[['done',3,'Tick off 3 to-dos'],['focus',25,'Focus for 25 minutes'],['water',4,'Drink 4 glasses of water'],['stretch',2,'Stand up twice'],['rest',1,'Take a proper break'],['fed',1,'Feed me a snack'],['pet',1,'Pet me'],['done',1,'Finish one thing'],['breathe',1,'Breathe with me']];
 function goalsFor(day){let h=0;for(const c of day)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const big=[GOALS[0],GOALS[1]],small=[GOALS[2],GOALS[3],GOALS[4]],fun=[GOALS[5],GOALS[6],GOALS[8]];h^=h>>>13;return[big[h%2],small[(h>>>3)%3],fun[(h>>>7)%3]]}
 const goalList=(S,day=dayKey())=>goalsFor(day).map(([k,n,t])=>({k,n,t,at:Math.min(n,((S.log||{})[day]||{})[k]||0)}));
 
 // ---- badges: [id, name, how, value, target] ----
-const BADGES=[['fish','First fish','Feed me a fish',S=>S.fed,1],['ten','Getting going','Finish 10 to-dos',S=>S.tot.done,10],['hundred','Unstoppable','Finish 100 to-dos',S=>S.tot.done,100],['five','Legend','Finish 500 to-dos',S=>S.tot.done,500],
+const BADGES=[['fish','First snack','Feed me',S=>S.fed,1],['ten','Getting going','Finish 10 to-dos',S=>S.tot.done,10],['hundred','Unstoppable','Finish 100 to-dos',S=>S.tot.done,100],['five','Legend','Finish 500 to-dos',S=>S.tot.done,500],
   ['hour','First hour','Focus for 1 hour',S=>S.tot.focus/60,1],['tenh','Deep diver','Focus for 10 hours',S=>S.tot.focus/60,10],['fifty','Emperor of focus','Focus for 50 hours',S=>S.tot.focus/60,50],['clean','Eyes on the prize','Finish 5 focus sessions without drifting off',S=>S.tot.clean,5],
   ['igloo','Home sweet home','Finish an igloo',S=>S.blocks,12],['water','Well watered','Drink 50 glasses of water',S=>S.tot.water,50],['stand','Happy legs','Stand up 50 times',S=>S.tot.stretch,50],['days','Good days','Finish all three goals on 7 days',S=>S.tot.full,7],
   ['grown','All grown up','Raise me to an adult',S=>S.stage=='adult'?1:0,1],['trips','Explorer','Collect 5 postcards',S=>(S.cards||[]).length,5],['decor','Decorator','Put 4 things in my home',S=>Object.keys(S.decor||{}).length,4],['post','Pen pals','Get a Snowmail from a friend',S=>S.tot.post,1],
@@ -24,7 +25,7 @@ const GLYPH={aim:'M7 4h2v1h2v2h1v2h-1v2h-2v1h-2v-1h-2v-2h-1v-2h1v-2h2zM7 7v2h2v-
 for(const[a,b]of[['hundred','ten'],['five','grown'],['tenh','hour'],['fifty','grown']])GLYPH[a]=GLYPH[b];
 const medal=(id,on)=>`<svg viewBox="0 0 16 16" width="40" height="40" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1h-6v-1h-2v-1h-1v-1h-1v-2h-1v-6h1v-2h1v-1h1v-1h2z" fill="${on?'#1b2233':'#8891a366'}"/><path d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1h-6v-1h-2v-1h-1v-2h-1v-6h1v-2h1v-1h2z" fill="${on?BICON[id]:'#8891a333'}"/><path d="${GLYPH[id]}" fill="${on?'#fff8ec':'#8891a388'}"/></svg>`;
 
-// ---- things for the home, bought with pebbles: [name, price, width, height, painter] ----
+// ---- things for the home, bought with coins: [name, price, width, height, painter] ----
 // Heights are in units of DK points; widths follow the pictures.
 const DK=2.5;
 const DECOR={flag:['Flag',8,44],lantern:['Lantern',12,52],pine:['Snowy pine',15,66],snowman:['Snowman',20,56],rack:['Fish rack',25,66],lights:['Party lights',30,56],fire:['Campfire',35,46],scope:['Telescope',40,66],tower:['Ice tower',60,124]};
