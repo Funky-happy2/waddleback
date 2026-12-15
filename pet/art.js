@@ -102,6 +102,16 @@ function readCode(t){try{const m=/PIP1-([\w-]{10,1200})/.exec(t||'');if(!m)retur
   const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   return{name:clean(o.n,20)||'Friend',from:clean(o.f,20),colour:cleanColour(o.c),outfit:cleanOutfit(o.o),stage:o.s=='chick'?'chick':'adult',msg:clean(o.m,80),id:clean(o.i,13)}}catch{return null}}
 
+// ---- foods: all paid for with the fish you earn ----
+const FOODS={fish:{name:'Fish',cost:1,fill:25},shrimp:{name:'Shrimp',cost:1,fill:18},squid:{name:'Squid',cost:2,fill:45},pop:{name:'Ice pop',cost:2,fill:15},cake:{name:'Cake',cost:4,fill:100}};
+const FOOD_PIX={
+  shrimp:['................','.....oooooo.....','...ooPPPPPPoo...','..oPPwPPPPPPPo..','..oPPPPooooPPo..','.oPPPPo....oPPo.','.oPooo......oko.','.oPPPo......ooo.','.oPPPPo.........','..oPPPPoo.......','..ooPPPPPooooo..','....ooPPPPPPPo..','......oooooPPPo.','...........oPo..','............o...','................'],
+  squid:['.......oo.......','......oLLo......','.....oLLLLo.....','....oLLwLLLo....','...oLLwLLLLLo...','..oLLLLLLLLLLo..','..oooLLLLLLooo..','....oLLLLLLo....','....oLkLLkLo....','....oLLLLLLo....','...oLoLoLoLLo...','...oLoLoLoLoLo..','..oLo.oLoLo.oLo.','..oo..oLoLo..oo.','......oo.oo.....','................'],
+  pop:['.....oooooo.....','....oBBBBBBo....','...oBwwBBBBBo...','...oBwBBBBBBo...','...oBwBBBBBBo...','...oBBBBBBBBo...','...oBBBBBBBBo...','...oWWWWWWWWo...','...oWWWWWWWWo...','...oWWWWWWWWo...','....oooooooo....','.......obo......','.......obo......','.......obo......','.......ooo......','................'],
+  cake:['................','.......oo.......','......oYYo......','......oYko......','...oooooooooo...','..oWWWWWWWWWWo..','..oWWPWWWPWWWo..','..oooooooooooo..','..oBBBBBBBBBBo..','..oBBBBBBBBBBo..','..oWWWWWWWWWWo..','..oBBBBBBBBBBo..','..oBBBBBBBBBBo..','.oooooooooooooo.','.oWWWWWWWWWWWWo.','..oooooooooooo..']};
+const FOOD_INK={o:'#1b2233',P:'#ff8f73',w:'#ffffff',k:'#1b2233',L:'#d9a3e0',B:'#7fc9ea',W:'#fdf3e3',b:'#c99a6b',Y:'#ffd35c'};
+const foodArt=(k,w=28)=>k=='fish'||!FOOD_PIX[k]?FISH(w):`<svg width="${w}" height="${w}" viewBox="0 0 16 16" shape-rendering="crispEdges">${FOOD_PIX[k].map((row,y)=>[...row].map((c,x)=>FOOD_INK[c]?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${FOOD_INK[c]}"/>`:'').join('')).join('')}</svg>`;
+
 // ---- food: fullness drops slowly over about a day and never below empty ----
 const foodNow=S=>Math.max(0,Math.min(100,(S.food??70)-(Date.now()-(S.foodAt||Date.now()))/36e5*3.5)),GROWN=20;
 const FISH=(w=28)=>`<svg width="${w}" height="${w*.6}" viewBox="0 0 20 12" shape-rendering="crispEdges"><path d="M6 1h7v1h3v1h2v1h1v3h-1v1h-2v1h-3v1H6V9H4V8H3v1H2v1H0V2h2v1h1v1h1V2h2z" fill="#1b2233"/><path d="M6 2h7v1h3v1h2v3h-2v1h-3v1H6V8H4V7H3v1H2v1H1V3h1v1h1v1h1V4h2z" fill="#6db3d6"/><path d="M6 6h11v1h-1v1h-3v1H6z" fill="#cfeaf6"/><path d="M14 4h2v2h-2z" fill="#1b2233"/><path d="M9 3h1v4H9z" fill="#4a93ba"/></svg>`;

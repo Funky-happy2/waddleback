@@ -8,7 +8,7 @@ const DEF={name:'Pip',you:'',colour:'classic',outfit:{head:'',neck:'',glasses:''
   fish:3,fed:0,food:40,foodAt:0,start:{},startHide:false,log:{},briefs:true,helloDay:'',byeDay:'',hungryDay:'',clips:false,
   restMin:90,restLen:5,waterGoal:8,careFrom:7,careTo:23,next:{},gcal:false,gsync:false,follow:true,ideaDay:'',ideas:0,lateDay:'',mile:0,backAt:0,
   rounds:4,longMin:15,autoNext:true,music:{kind:'lofi',vol:.6,rain:0,waves:0,fire:0,wind:0,auto:false},
-  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,party:true,
+  flow:false,focusGoal:120,guard:{on:true,web:false,apps:['Discord','Steam','TV','News','Roblox'],sites:['youtube.com','instagram.com','tiktok.com','x.com','reddit.com','netflix.com','facebook.com']},dndOn:'',dndOff:'',shown:false,snow:false,work:false,party:true,
   xp:0,presents:0,own:null,spent:0,unlockAll:false,goals:{day:'',paid:[]},badges:{},decor:{},tot:{},post:false,
   mark:null,first:'',closed:'',windDay:'',extra:0,dayStart:9,dayEnd:18,weekends:false,loud:true,floe:true,rescue:true,rescueMin:20,rescueOff:'',track:false,use:{},planDay:{day:'',at:{},want:{}},slipped:[],aims:[],aimDay:'',trips:[],tripDay:'',timer:null,stowed:[],rocks:'auto',dreams:{},met:{},wows:{},lastWow:'',nextWow:0,surprises:true,best:{},typing:true,workFirst:true,checkMin:45,doing:null,playUntil:0,half:'',hopOff:'',dueTold:{},moved:false};
 const S={...structuredClone(DEF),...(window.SAVED||{})};S.outfit=cleanOutfit(S.outfit);S.music={...DEF.music,...S.music};S.guard={...DEF.guard,...S.guard};S.foodAt||=Date.now();if(!S.moved){S.moved=true;if(S.stretchMin==60)S.stretchMin=45}S.tot={done:0,focus:0,water:0,stretch:0,rest:0,clean:0,full:0,post:0,...S.tot};
@@ -34,7 +34,7 @@ class Pen{
   step(dt){if(this.hold||!FPS[this.anim])return false;this.ft+=dt*FPS[this.anim];let end=false;while(this.ft>=1){this.ft--;this.f++;if(this.f>7){this.f=0;end=true}}return end}
   draw(){
     let L=null;const n=this.strip();
-    if(this.anim=='idle'&&this.stage!='egg'){const dx=M.x-this.x,dy=M.y-(this.y-this.tall*.6),d=Math.hypot(dx,dy)||1,m=Math.min(1,d/90);L={x:Math.round(dx/d*m*3)/3*this.dir,y:Math.round(dy/d*m*3)/3}}
+    if(this.anim=='idle'&&this.stage!='egg'&&!(S.work&&this===P)){const dx=M.x-this.x,dy=M.y-(this.y-this.tall*.6),d=Math.hypot(dx,dy)||1,m=Math.min(1,d/90);L={x:Math.round(dx/d*m*3)/3*this.dir,y:Math.round(dy/d*m*3)/3}}
     const key=[n,this.f,this.dir,this.colour,JSON.stringify(this.outfit),phonesOn(this),L?.x,L?.y].join();
     if(key!=this.key&&drawPenguin(this.g,n,this.f,this.dir,colourOf(this.colour),/_(listen|study|dance)$/.test(n)?{...this.outfit,head:'',glasses:''}:phonesOn(this)?{...this.outfit,head:'headphones'}:this.outfit,L))this.key=key;
     if(this.sink||this._c){this._c=this.sink;this.cv.style.clipPath=this.sink?`inset(0 0 ${((12+this.sink/this.k)/(CH+PAD)*100).toFixed(1)}% 0)`:''}      // standing in deep snow
@@ -99,7 +99,7 @@ function say(text,{secs=5,buttons=null,who=null,keep=false}={}){
   b.hidden=false;sized()}
 const hush=()=>{$('bub').hidden=true;bub=null};
 // Control-Option-S: wherever it is, the penguin comes to the mouse.
-function showMe(){peekUntil=now+6e4;if(full){full=false;nest()}if(label=='being carried'||game)return;
+function showMe(){peekUntil=now+6e4;toDesk=true;if(full){full=false;nest()}if(label=='being carried'||game)return;
   const x=clamp(M.x<0?W.w/2:M.x,60,W.w-60);
   run((function*(){label='coming over';if(P.x<0||P.x>W.w){P.x=x<W.w/2?-P.half*.2:W.w+P.half*.2;P.y=ground()}if(P.on!=null){P.vy=-240;yield*drop(0);prio=4}P.cv.style.visibility='';P.big=1;
     Show.ring(x,ground()-6,P.tall*1.4,'#ffd35c',1);yield*walk(P,x,Math.max(260,Math.abs(x-P.x)*1.6),'chase');Show.ring(P.x,ground()-6,P.tall,'#ffd35c',.8);chirp([660,990,1320],.05);
@@ -246,18 +246,27 @@ function*booked(b){label='celebrating';say(`New booking: ${b.title}\n${new Date(
 const bump=(k,n=1)=>{const d=S.log[dayKey()]??={};const old=d[k]||0;d[k]=old+n;counted(k,n,old);const ks=Object.keys(S.log).sort();while(ks.length>90)delete S.log[ks.shift()]};
 const earn=n=>{S.fish+=n;bump('fish',n);gain(n*10);fx(FISH(30),P.x-15,P.y-P.tall*1.05,{dy:-40,ms:1700});save()};
 const did=k=>{if(!S.start[k]){S.start={...S.start,[k]:true};setTimeout(()=>earn(2),900);save()}};
-function feed(){if(P.stage=='egg')return;const f=foodNow(S);if(!S.fish)return say(todo().length?'No fish left. Finish a to-do and I will catch one.':'No fish left. Finish a focus session or a to-do and I will catch some.',{secs:6});if(f>=96)return say('So full! Save it for later.',{secs:4});
-  S.fish--;S.fed++;S.food=Math.min(100,f+25);S.foodAt=Date.now();did('feed');bump('fed');save();if(prio<3)run(eat(),2)}
-function*eat(){label='eating';if(bub)hush();const e=document.createElement('div');e.className='fx';e.innerHTML=FISH(34);document.body.append(e);P.set('greet');
+function feed(k){if(P.stage=='egg')return;const food=FOODS[k]||FOODS.fish,id=FOODS[k]?k:'fish',f=foodNow(S);if(S.fish&&S.fish<food.cost)return say(`${food.name} costs ${food.cost} fish.\nWe have ${S.fish}.`,{secs:5});if(!S.fish)return say(todo().length?'No fish left. Finish a to-do and I will catch one.':'No fish left. Finish a focus session or a to-do and I will catch some.',{secs:6});if(f>=96)return say('So full! Save it for later.',{secs:4});
+  S.fish-=food.cost;S.fed+=food.cost;S.food=Math.min(100,f+food.fill);S.foodAt=Date.now();did('feed');bump('fed');save();if(prio<3)run(eat(id),2)}
+function*eat(id='fish'){label='eating';if(bub)hush();const e=document.createElement('div');e.className='fx';e.innerHTML=foodArt(id,id=='fish'?34:30);document.body.append(e);P.set('greet');
   try{const s=P.dir,x1=P.x+s*P.half*.15,y1=P.y-P.tall*.62;for(let t=0;t<.7;t+=dt){const k=t/.7;e.style.transform=`translate(${P.x+s*110*(1-k)+(x1-P.x)*k-17}px,${y1-110*Math.sin(Math.PI*(1-k)*.5)*(1-k*.3)*(1-k)-70*k*(1-k)-10}px) rotate(${s*k*70}deg) scale(${1-k*.35})`;P.step(dt);yield}}finally{e.remove()}
-  chirp([520,620,520]);P.set('petted');for(let t=0,h=0;t<1.5;t+=dt){P.step(dt);if((h+=dt)>.4){h=0;heart()}yield}const left=GROWN-S.fed;
-  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left%5==0?`Yum! ${left} more fish and I'll be all grown up.`:pick(['Yum!','Best fish ever.','More tomorrow?','You caught that for me?']),{secs:4})}
+  chirp([520,620,520]);yield*TASTE[id]();const left=GROWN-S.fed;
+  say(P.stage=='chick'&&S.grow=='auto'&&left>0&&left<=5?`Yum! ${left} more fish' worth and I'll be all grown up.`:pick(LINES[id]),{secs:4})}
+// Every food has its own way of being enjoyed.
+const LINES={fish:['Yum!','Best fish ever.','More tomorrow?','You caught that for me?'],shrimp:['Crunchy!','Tiny and perfect.','Again! Again!'],squid:['So chewy.','That filled me right up.','I wrestled it. I won.'],pop:['Brrr! Brain freeze!','Cold. My favourite.','My beak is numb.'],cake:['A whole cake? For me?','Best day ever.','I’m saving the candle.']};
+function*munch(s,anim,every,f){P.set(anim);for(let t=0,h=every;t<s;t+=dt){P.step(dt);if((h+=dt)>every){h=0;f()}yield}}
+const TASTE={
+  *fish(){yield*munch(1.5,'petted',.4,()=>heart())},
+  *shrimp(){try{yield*munch(1.6,'done',.5,()=>{chirp([900,1200],.03);Show.puff(P.x,ground()-4,6,90);heart()})}finally{P.y=ground()}},
+  *squid(){Soft.play('brush',{x:P.x});yield*munch(2,'petted',.3,()=>Show.ring(P.x,P.y-P.tall*.45,70*S.size,'#d9a3e0',.5))},
+  *pop(){yield*munch(.8,'petted',.4,()=>heart());chirp([1500,1300,1100,900],.03);yield*munch(1.5,'error',.12,()=>Show.puff(P.x+rnd(-30,30),P.y-P.tall*.9,3,70))},
+  *cake(){Show.confetti(P.x,P.y-P.tall*.7,70);Show.ring(P.x,P.y-P.tall*.4,200*S.size,'#ffd35c');chirp([784,988,1175,1568],.06);yield*munch(2.4,'done',.25,()=>heart())}};
 // ---- daily check-ins ----
 const list=n=>`${n} to-do${n==1?'':'s'}`,mins=m=>m<60?`${m} min`:`${m/60|0} h${m%60?` ${m%60} min`:''}`;
 function*hello(){label='saying good morning';const n=todo().length,e=later().find(e=>e.start>Date.now()),h=new Date().getHours();
   say(`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}${you()}!\n${[nextUp()&&S.first==nextUp().id?`You wanted to start with “${nextUp().t}”.`:n?`${list(n)} on your list.`:'Your list is clear.',e?`Next: ${e.title} at ${hm(e.start)}.`:''].filter(Boolean).join(' ')}`,{secs:90,buttons:nextUp()?[['Start with me',()=>getGoing()],['See my day',()=>panel('home')],['Later']]:[['See my day',()=>panel('home')],['Thanks']]});chirp([660,880,1100]);yield*play(P,'greet',2)}
 let goodbye=function*(){label='wrapping up the day';const d=S.log[dayKey()]||{},n=todo().length;say(`Nice work today${you()}!\n${[d.done&&`${d.done} done`,d.focus&&`${mins(d.focus)} focused`,d.fish&&`${d.fish} fish caught`].filter(Boolean).join(', ')}.${n?` ${list(n)} can wait until tomorrow.`:''}${(e=>e?`\nTomorrow starts with ${e.title} at ${hm(e.start)}.`:'')(tomorrow())}`,{secs:90,buttons:[['See progress',()=>panel('progress')],['Good night']]});chirp([880,740,660]);yield*play(P,'done',2)};
-function*hungry(){label='hoping for a fish';say(S.fish?`Got a fish${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and I'll catch a fish.",{secs:60,buttons:[S.fish?['Feed me',feed]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
+function*hungry(){label='hoping for a fish';say(S.fish?`Got a fish${you()}?\nMy tummy is rumbling.`:"I'm hungry!\nFinish one small thing and I'll catch a fish.",{secs:60,buttons:[S.fish?['Feed me',()=>feed()]:todo().length?['Pick a to-do',()=>run(pickOne(),2)]:['Add a to-do',()=>panel('home')],['Later']]});yield*play(P,'reminder',2)}
 let lastSoft=-6e5;const soft=(k,g)=>{lastSoft=now;queue(k,g)};
 function*ask2(l,a,text,buttons,times=2){label=l;say(text,{secs:75,buttons});chirp([660,880]);yield*play(P,a,times);P.set('idle');while(bub&&!urgent()){P.step(dt);yield}}
 function welcome(s){if(!S.follow||S.stage=='egg'||prio>1||hushed()||Date.now()-S.backAt<72e5||S.helloDay!=dayKey())return;S.backAt=Date.now();save();const e=later().find(e=>e.start>Date.now()&&e.start-Date.now()<36e5);
@@ -277,6 +286,14 @@ function checkIns(){if(!S.named||hushed()||T.focus||bub||pending.length||prio>1|
   if(foodNow(S)<18&&S.hungryDay!=t&&h>=9){S.hungryDay=t;save();queue('hungry',hungry)}}
 // ---- what to do when nothing else is going on ----
 const aiBusy=()=>ai2||S.ai&&ai=='thinking'&&now-aiAt<9e5;
+// Work mode: it sits in the corner and stays still. Only reminders, timers and meetings get its attention.
+let toDesk=true;const essential=k=>/^(focus|timer|rest|resting|stretch|water|decide|with|late|wind)/.test(k)||/^(m(?!ail)|r(?!escue)|run)/.test(k);
+function*atDesk(){label='sitting quietly';if(P.on!=null){P.vy=0;yield*drop(0);prio=0;label='sitting quietly'}
+  if(toDesk){const x=W.w-P.half*1.15;yield*walk(P,x,200);P.dir=-1;toDesk=false}
+  while(S.work&&!S.quiet){if(I.idle>=150&&!bub){yield*snooze(()=>I.idle<5||pending.some(p=>essential(p.k))||!S.work);continue}
+    P.set(Music.on?'listen':'idle');for(let t=0,e=rnd(9,16);t<e&&S.work;t+=dt){P.step(dt);yield}if(!Music.on){yield*play(P,'blink');P.set('idle')}}}
+function workMode(){S.work=!S.work;save();status();hush();if(S.work){for(const t of[...TOYS])if(!t.man)t.gone();toDesk=true}finish();Show.snow(S.snow&&!S.work?snowRate():0);
+  if(P.stage!='egg')say(S.work?'Work mode.\nI’ll sit quietly over here.':'Work mode off. Let’s play!',{secs:3})}
 function*ambient(){
   for(;;){label='';
     if(P.on==null&&P.x>W.w-P.half*.6)P.x=W.w-P.half*.6;
@@ -348,7 +365,7 @@ const N={
   tick(x,y,k,c,s,idle){const d=Math.hypot(x-M.x,y-M.y);M.x=x;M.y=y;I.idle=idle;
     if(ci){const dk=clamp(k-ci[0],0,20);if(dk){keyRun=now-lastKey>1500?dk:keyRun+dk;taps=Math.min(taps+dk,2);lastKey=now;crack(dk)}
       const hx=Math.abs(x-P.x)<P.half,hy=y<P.y-P.tall*.3&&y>P.y-P.tall*1.05;
-      if(hx&&hy&&!drag&&P.stage!='egg'&&d>1&&d<90){rub=Math.min(200,rub+d);if(rub>110){rubAt=now;if(label!='enjoying that'&&prio<2)run(petted(),1)}}else if(!hx||!hy)rub=0;else rub*=.97}
+      if(hx&&hy&&!drag&&P.stage!='egg'&&d>1&&d<90){rub=Math.min(200,rub+d);if(rub>110){rubAt=now;if(!S.work&&label!='enjoying that'&&prio<2)run(petted(),1)}}else if(!hx||!hy)rub=0;else rub*=.97}
     ci=[k];hover()},
   ai(w){if(!S.ai||P.stage=='egg')return;ai=w;aiAt=now;if(w=='done')queue('ai',()=>(function*(){label='celebrating';if(!hushed()){say('Your AI is done!',{secs:5});chirp([880,1175,1480])}yield*play(P,'done',2)})());
     if(w=='error')queue('ai',()=>(function*(){label='confused';say('Hmm, something went wrong.',{secs:6});chirp([400,320]);yield*play(P,'error',2)})());
@@ -387,10 +404,11 @@ const N={
     if(c=='bottle'&&o.s){const t=String(o.s).slice(0,2000).trim();if(t&&o.at>0){S.bottles.push({id:uid(),s:t,made:Date.now(),at:o.at});save();say('Off it goes! I will watch the shore for it.',{secs:6});fx(BOTTLE,P.x+20,P.y-40,{dx:160,dy:26,ms:2400})}return}
     if(c=='bottle'||c=='cards'){if(P.stage=='egg')return;hush();return panel(c=='cards'?'postcard':c)}
     if(c=='bag'){hush();return panel('bag')}
-    if(c=='feed')return feed();
+    if(c=='feed')return feed(o.k);
     if(c=='seen'){if(!S.start.seen){S.start={...S.start,seen:true};save()}return}
     if(c=='pick')return run(pickOne(),2);
     if(c=='day')return run(myDay(),2);
+    if(c=='work')return workMode();
     if(c=='quiet'){S.quiet=!S.quiet;save();status();return}
     if(c=='friend'||c=='open'){const v=c=='open'?readCode(o.code):o.v;if(P.stage=='egg')return say('Hatch me first!',{secs:3});if(!v)return say("I couldn't find a gift there. Copy your friend's whole message first.",{secs:6});if(!guest)queue('visit',()=>visit(v));return}
     if(c=='gift'){post({t:'copy',s:`${S.name} has a pebble for you! Copy this whole message, then choose "Open a gift" in your penguin app:\n${makeCode(S,o.m)}`});return say('Gift copied! Paste it to a friend.',{secs:5})}
@@ -426,12 +444,12 @@ const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return(s/60|0)+':'+String(
 let slow=0,last=performance.now(),off=Date.now()-performance.now();
 function secondly(){
   const cl=Date.now();
-  const jump=cl-performance.now()-off;if(Math.abs(jump)>3e4){off=cl-performance.now();if(jump>12e5&&canTrip())run(expedition(true),2);if(jump>3e5)away=Math.max(away,jump/1e3)}   // woke from sleep
+  const jump=cl-performance.now()-off;if(Math.abs(jump)>3e4){off=cl-performance.now();if(!S.work&&jump>12e5&&canTrip())run(expedition(true),2);if(jump>3e5)away=Math.max(away,jump/1e3)}   // woke from sleep
   if(P.stage=='egg')return;checkStage();
   if(T.focus&&!T.paused&&now>T.end){if(T.focus=='focus'){const tiny=T.tiny;T.focus=tiny?'':'done';queue('focus',tiny?tinyDone:focusDone)}else if(T.focus=='break'){T.focus='over';queue('focus',breakDone)}}
   const d=new Date,hm=d.toTimeString().slice(0,5),day=d.toDateString();
-  meetings(cl);timerTick(cl);wowTick(cl);if(rocksUntil&&now>rocksUntil){rocksUntil=0;nest()}nudge();coachTick(cl);if(!isClosed(S)){checkIns();follow(cl);care()}
-  if(I.idle>=1200&&canTrip())run(expedition(false),2);
+  meetings(cl);timerTick(cl);wowTick(cl);if(rocksUntil&&now>rocksUntil){rocksUntil=0;nest()}nudge();coachTick(cl);if(!isClosed(S)){if(!S.work){checkIns();follow(cl)}care()}
+  if(!S.work&&I.idle>=1200&&canTrip())run(expedition(false),2);
   for(const b of S.bottles)if(!b.seen&&b.at<=cl&&I.idle<60&&label!='rolling in a bottle')queue('b'+b.id,()=>washedUp(b));
   if(S.todos.some(t=>t.done&&cl-t.at>DAY)){S.todos=S.todos.filter(t=>!t.done||cl-t.at<DAY);save()}
   for(const r of[...S.reminders]){if(r.once||r.every?r.at<=cl:r.time==hm&&r.day!=day&&(!r.days||r.days.includes(d.getDay()))){if(r.once)S.reminders=S.reminders.filter(q=>q!==r);else if(r.every)r.at=cl+r.every*6e4;else r.day=day;save();if(r.every&&I.idle>300)continue;queue('r'+r.text,()=>remind(r.text),()=>tellRemind(r.text))}}
@@ -450,8 +468,8 @@ function frame(t){
     if(P.stage=='egg'&&!cur){P.y=drag?.on?P.y:ground();P.anim='hatch';wob=Math.max(0,wob-dt);const p=S.hatch/NEED;P.f=wob>0?(wob*12|0)%2?1:2:p>.75?4:p>.35?3:0;if(t%9e3<250&&!wob)wob=.3}
     else{
       if(prio<3&&hushed()&&!S.quiet&&label!='keeping out of the way'&&!drag?.on)run(edgePeek(),prio<0?1:prio,'keeping out of the way');
-      if(pending.length&&prio<2&&!drag?.on&&!hushed()){const q=pending.shift();run(q.g(),2)}
-      if(!cur)run(S.quiet?calm():ambient(),0);
+      if(pending.length&&prio<2&&!drag?.on&&!hushed()){const i=pending.findIndex(q=>!S.work||essential(q.k));if(i>=0)run(pending.splice(i,1)[0].g(),2)}
+      if(!cur)run(S.quiet?calm():S.work?atDesk():ambient(),0);
       if(cur&&cur.next().done)finish();
       if(P.on==null&&prio<4&&!game&&!drag?.on&&P.y!=ground()&&label!='flying')P.y=ground();
     }

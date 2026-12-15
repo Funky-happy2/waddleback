@@ -3,7 +3,7 @@ let landed=null;                                                  // a present w
 const giftEl=Object.assign(document.createElement('div'),{id:'gift',hidden:true,title:'Open me'});giftEl.innerHTML=PRESENT;document.body.insertBefore(giftEl,$('bub'));
 const gain=(n,why)=>{const a=levelOf(S.xp).l;S.xp+=n;const b=levelOf(S.xp).l;if(b>a){S.presents+=b-a;S.pebbles+=5*(b-a);queue('level',()=>levelUp(b))}save()};
 function*levelUp(l){label='levelling up';chirp([523,659,784,1047],.06);say(`We reached level ${l}${you()}! Look up…`,{secs:6});yield*play(P,'done',2);dropGift()}
-function dropGift(){if(landed||!S.presents||P.stage=='egg')return;const side=P.x>W.w/2?-1:1;landed={x:clamp(P.x+side*(P.half+46*S.size),40,W.w-40),y:-60,vy:0,n:0}}
+function dropGift(){if(landed||S.work||!S.presents||P.stage=='egg')return;const side=P.x>W.w/2?-1:1;landed={x:clamp(P.x+side*(P.half+46*S.size),40,W.w-40),y:-60,vy:0,n:0}}
 // Opened from the screen or from the panel.
 function openGift(){if(!S.presents||P.stage=='egg'||label=='opening a present')return;const left=PRIZES.filter(i=>!(S.own||[]).includes(i)),pool=left.filter(i=>i!='crown'||left.length==1||levelOf(S.xp).l>=10);S.presents--;
   const x=landed?.x??P.x,y=landed?.y??ground();landed=null;giftEl.hidden=true;const it=pool.length?pick(pool):null;S.pebbles+=it?2:12;if(it)S.own=[...(S.own||[]),it];else S.fish+=3;save();nest();hover();run(opening(it,x,y),4)}

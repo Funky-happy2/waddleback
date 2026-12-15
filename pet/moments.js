@@ -50,9 +50,24 @@ const trailOf=(p,dt,c='#fff')=>{if(Math.random()<dt*24)Show.trail(p.x-p.dir*p.ha
 const runTo=function*(x,sp,f){face(P,x);P.set('chase');while(Math.abs(P.x-x)>4){face(P,x);P.x+=P.dir*Math.min(sp*S.size*dt,Math.abs(x-P.x));P.step(dt);f?.();yield}};
 const snowball=(a,b,hit)=>{const c=prop(8,8,r=>{r(2,0,4,8,'#1b2233');r(0,2,8,4,'#1b2233');r(1,1,6,6,'#1b2233');r(2,1,4,6,'#fff');r(1,2,6,4,'#fff');r(2,5,4,2,'#bcdcf0')});return{c,a,b,x:a.x,y:a.y-a.tall*.6,t:0,T:rnd(.42,.6),h:rnd(40,110)*S.size,hit,step(dt){this.t=Math.min(this.T,this.t+dt);const k=this.t/this.T,x=this.x+(this.b.x-this.x)*k,y=this.y+(this.b.y-this.b.tall*.55-this.y)*k-Math.sin(k*3.1416)*this.h;c.at(x,y+c.h/2);if(Math.random()<dt*30)Show.trail(x,y+10);if(k<1)return true;c.e.remove();this.hit(this.b);return false}}};
 const PLAYS={
-  *tag(){say('You’re it!',{secs:1.6,who:VIS[0]});Show.ring(P.x,P.y-P.tall*.4,120*S.size,'#ff9f43');P.set('chase');let t=0,k=0,got=0,dash=0;while(t<18){t+=dt;k-=dt;dash-=dt;const v=VIS[got%VIS.length],lo=70,hi=W.w-70;for(const m of VIS){if(m.to==null||k<=0){const away=m.x>P.x?1:-1;let x=m.x+away*rnd(220,480);if(x<lo||x>hi)x=m.x-away*rnd(360,620);m.go(clamp(x,lo,hi),m==v?rnd(215,255):rnd(230,310))}if(Math.random()<dt*.5)m.hop(rnd(240,420));trailOf(m,dt)}if(k<=0)k=rnd(.6,1.2);
-      face(P,v.x);const far=Math.abs(v.x-P.x);if(dash<-2.2&&far>130&&far<420){dash=.55;P.set('slide');Soft.play('whoosh')}if(dash<0&&P.anim!='chase')P.set('chase');P.x+=P.dir*Math.min((dash>0?560:285)*S.size*dt,far);trailOf(P,dt*(dash>0?3:1));P.step(dt);
-      if(far<P.half*.8){got++;dash=0;v.hop(420);Show.blast(v.x,40*S.size,260,60);Show.ring(v.x,ground()-20,170*S.size,'#8fd6a8');chirp([880,1320],.04);bigWord(pick(['Got you!','Gotcha!','Tag!']),v.x,ground()-P.tall*1.3);if(got>4)break;P.set('petted');yield*tickP(.35);P.set('chase')}yield}hooray(P.x,P.y-P.tall*.5);P.set('idle')},
+  // Real tag: whoever is caught is "it" next, a marker shows who, and there are no tag-backs.
+  *tag(){const all=[P,...VIS],wide=p=>p.half*(p.big||1),lo=70,hi=W.w-70,mark=prop(11,9,r=>{for(let y=0;y<6;y++){r(y,y+1,11-y*2,2,'#1b2233')}for(let y=0;y<5;y++)r(y+1,y+1,9-y*2,1,'#ff9f43')});
+    let it=P,last=null,t=0,k=0,freeze=1,dash=0,tired=0,tags=0;const to=new Map();say('You’re it!',{secs:1.6,who:VIS[0]});Show.ring(P.x,P.y-P.tall*.4,120*S.size,'#ff9f43');
+    try{while(t<22&&VIS.length){t+=dt;k-=dt;freeze-=dt;dash-=dt;tired-=dt;const runners=all.filter(p=>p!=it&&p!=last),prey=runners.reduce((a,b)=>!a||Math.abs(b.x-it.x)<Math.abs(a.x-it.x)?b:a,null)||last,far=Math.abs(prey.x-it.x);
+      for(const p of all){if(p==it)continue;let x=to.get(p);if(x==null||k<=0||Math.abs(p.x-x)<6){const away=p.x>it.x?1:-1;x=p.x+away*rnd(220,460);if(x<lo||x>hi){x=it.x-away*rnd(280,520);if(p==P){if(P.y>=ground())P.vy=-520}else p.hop(rnd(380,460))}to.set(p,x=clamp(x,lo,hi))}}
+      if(k<=0)k=rnd(.6,1.2);
+      if(dash<0&&tired<0&&far>130&&far<420){dash=.55;tired=2.4;Soft.play('whoosh')}
+      for(const p of all){const chasing=p==it;if(chasing&&freeze>0){if(p==P)P.set('idle');else p.to=null;continue}
+        const x=chasing?prey.x:to.get(p),sp=chasing?(dash>0?520:300):p==P?250:235;
+        if(p==P){const d=x-P.x;if(Math.abs(d)>4){face(P,x);P.set(chasing&&dash>0?'slide':'chase');P.x+=P.dir*Math.min(sp*S.size*dt,Math.abs(d))}else P.set('idle')}else p.go(clamp(x,lo,hi),sp);
+        trailOf(p,dt*(chasing&&dash>0?3:1),chasing?'#ff9f43':'#fff')}
+      if(P.y<ground()||(P.vy||0)<0){P.vy=(P.vy||0)+1500*dt;P.y=Math.min(ground(),P.y+P.vy*dt)}else P.vy=0;P.step(dt);
+      mark.at(it.x,it.y-it.tall-(6+Math.abs(Math.sin(t*7))*7)*S.size,1);
+      if(freeze<=0&&prey!=it&&Math.abs(prey.x-it.x)<wide(it)*.8&&Math.abs(prey.y-it.y)<60*S.size){last=it;it=prey;tags++;freeze=.9;dash=0;tired=1.6;to.clear();k=0;
+        if(it==P){P.vy=-380;say(pick(['Oh! I’m it!','Me? Okay!']),{secs:1.4})}else{it.hop(420);say(pick(['I’m it!','My turn!','You’ll see!']),{secs:1.4,who:it})}
+        Show.blast(it.x,40*S.size,260,60);Show.ring(it.x,ground()-20,170*S.size,'#8fd6a8');chirp([880,1320],.04);bigWord(pick(['Got you!','Gotcha!','Tag!']),it.x,ground()-it.tall*1.3)}
+      yield}
+      VIS.forEach(m=>m.to=null);P.y=ground();P.vy=0;say(it==P?'Still me! Good game.':`${it.name} is it. Good game!`,{secs:3});hooray(P.x,P.y-P.tall*.5);P.set('idle');yield*tickP(1)}finally{mark.e.remove();P.vy=0;P.y=ground()}},
   *race(){const d=P.x>W.w/2?-1:1,a=d>0?70:W.w-70,b=d>0?W.w-80:80,all=[P,...VIS],flag=picProp('finish',24);flag.at(b,ground()+1,d);
     try{say('Race you to the flag!',{secs:2});VIS.forEach((m,i)=>m.go(a-d*(22+i*16),230));yield*runTo(a,240);yield*tickP(5,()=>allThere());P.dir=d;VIS.forEach(m=>m.dir=d);P.set('idle');for(const n of['3','2','1']){bigWord(n,W.w/2,ground()-200*S.size);chirp([520],.05);yield*tickP(.6)}bigWord('Go!',W.w/2,ground()-200*S.size);chirp([1040],.09);let won=null;const sp=new Map(all.map(p=>[p,rnd(250,310)]));P.set('chase');
       for(let t=0;t<14&&!won;t+=dt){for(const p of all){if(Math.random()<dt*1.4)sp.set(p,rnd(215,400));trailOf(p,dt*1.6);const s=sp.get(p)*Math.max(1,W.w/1500);if(p==P){const slide=s>350;P.set(slide?'slide':'chase');P.x+=d*s*S.size*dt}else{p.go(b+d*60,s);if(Math.random()<dt*.7)p.hop(230)}if((p.x-b)*d>=0){won=p;break}}P.step(dt);yield}
@@ -93,7 +108,7 @@ const WOWS={
   *friends(){yield*playdate()}};
 function*surprise(k){yield*floorFirst();prio=2;if(!WOWS[k])k=pick(Object.keys(WOWS).filter(x=>x!=S.lastWow));S.lastWow=k;S.wows={...S.wows,[k]:(S.wows[k]||0)+1};save();yield*WOWS[k]()}
 // A few times a day, only when you are here and not busy.
-function wowTick(cl){if(P.stage=='egg'||S.surprises==false)return;if(!S.nextWow||S.nextWow-cl>864e5){S.nextWow=cl+rnd(.5,1.5)*36e5;return}
+function wowTick(cl){if(P.stage=='egg'||S.surprises==false||S.work)return;if(!S.nextWow||S.nextWow-cl>864e5){S.nextWow=cl+rnd(.5,1.5)*36e5;return}
   if(cl<S.nextWow||hushed()||onDuty()||isClosed(S)||T.focus||bub||guest||VIS.length||pending.length||prio>0||I.idle>25||soon(6)||now-lastKey<8e3)return;S.nextWow=cl+rnd(2,5)*36e5;save();run(surprise(Math.random()<.4?'friends':''),1)}
 function momentFrame(dt){visFrame(dt);dreamFrame(dt)}
 const momentBusy=()=>VIS.length>0||!!document.querySelector('.toy:not([hidden])')&&/whale|sky|borrowed|fish|snow|friends/.test(label);
