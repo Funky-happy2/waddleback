@@ -506,7 +506,7 @@ function layout(){
   if(t._t!=txt){t._t=txt;t.textContent=txt;t.hidden=!txt;t._w=t.offsetWidth;t._h=t.offsetHeight}
   const hat=P.outfit.head&&P.stage!='egg'?30*S.size:0,grip=P.anim=='pickedUp',head=p=>grip&&p==P?p.y-6:p.y-p.tall-8-(p==P?hat:0);let y=head(P);
   if(txt){y=Math.max(W.top+2,y-t._h);t.style.transform=`translate(${clamp(P.x-t._w/2,4,W.w-t._w-4)}px,${y}px)`;y-=6}
-  if(bub){if(now>bub.until)return hush();if(now>bub.mini&&I.idle<20&&!bub.small){bub.small=true;sized()}const p=bub.who==P||guest==bub.who||VIS.includes(bub.who)?bub.who:P,b=$('bub'),x=clamp(p.x-bub.w/2,6,W.w-bub.w-6),yy=Math.max(W.top+4,(p==P?y:head(p))-bub.h-8);b.style.transform=`translate(${x}px,${yy}px)`;b.style.setProperty('--tip',clamp(p.x-x,bub.small?bub.w/2:16,bub.w-(bub.small?bub.w/2:16))+'px')}}
+  if(bub){if(now>bub.until)return hush();if(now>bub.mini&&I.idle<20&&!bub.small){bub.small=true;sized()}const p=bub.who==P||bub.who.talks||guest==bub.who||VIS.includes(bub.who)?bub.who:P,b=$('bub'),x=clamp(p.x-bub.w/2,6,W.w-bub.w-6),yy=Math.max(W.top+4,(p==P?y:head(p))-bub.h-8);b.style.transform=`translate(${x}px,${yy}px)`;b.style.setProperty('--tip',clamp(p.x-x,bub.small?bub.w/2:16,bub.w-(bub.small?bub.w/2:16))+'px')}}
 let errs=0;
 function frame(t){
   dt=Math.min(.05,(t-last)/1e3);last=t;now=t;
